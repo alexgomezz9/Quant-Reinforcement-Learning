@@ -37,7 +37,7 @@ This TFM studies whether Reinforcement Learning (RL) can learn dynamic portfolio
 
 ## 4) Asset Universe & Data
 
-**Assets (8 ETFs, provisional list):**
+**Assets (8 ETFs, validated universe):**
 
 | Ticker | Description                     | Role in portfolio          |
 |--------|---------------------------------|----------------------------|
@@ -54,8 +54,10 @@ This TFM studies whether Reinforcement Learning (RL) can learn dynamic portfolio
 
 **Data source:** Yahoo Finance via `yfinance`.
 **Frequency:** Daily.
-**Requested download period:** 2005–2025. Because SHV is the limiting asset,
-the effective common sample begins approximately on 2007-01-11.
+**Requested download period:** `[2005-01-01, 2025-12-31)` (the yfinance end
+date is exclusive). Because SHV is the limiting asset, the validated common
+sample contains 4,773 adjusted-price observations from 2007-01-11 through
+2025-12-30 and 4,772 simple-return observations.
 **Price field:** adjusted close (corporate actions handled).
 
 **Data storage plan**
@@ -81,9 +83,8 @@ the effective common sample begins approximately on 2007-01-11.
 
 Minimum first comparison:
 - Equal-Weight (daily rebalance)
+- Buy & Hold (initially Equal-Weight, without later rebalancing)
 - Static allocation (manual fixed weights)
-
-Buy & Hold may be added later as a passive benchmark.
 
 Optional (if time):
 - Risk parity
@@ -142,8 +143,15 @@ The realized return from t to t+1 must not enter `CVaR_t(w_t)`.
 We use historical empirical CVaR on losses `loss = -return`. VaR and CVaR are
 reported as losses, so a larger positive value means more downside risk.
 
+For n losses and lower-tail probability alpha, empirical CVaR uses exactly
+`k = ceil(alpha * n)` observations: sort losses from largest to smallest and
+average the k largest. This avoids quantile interpolation and tie ambiguity.
+With K=60 and alpha=0.05, the estimate averages the three largest losses.
+
 - Lower-tail probability: alpha = 0.05.
 - Historical window length: `K = 60`.
+- Calculations requiring this window start only after 60 historical returns are
+  available. Incomplete windows are never padded or filled with future data.
 - Alpha = 0.01 is outside the critical path and is not a primary setting.
 
 ---
@@ -158,9 +166,9 @@ Baseline plan:
 - Slide: 1 year
 - Aggregate OOS returns across windows
 
-**Note on early folds:** The common sample begins approximately on 2007-01-11,
-not in 2005. Exact fold boundaries remain pending and must be derived from the
-processed common calendar.
+**Note on early folds:** The common sample begins on 2007-01-11, not in 2005.
+Exact fold boundaries remain pending and must be derived from the processed
+common calendar.
 
 We report:
 - per-window metrics

@@ -46,6 +46,7 @@ costs:
 # ── Benchmarks ──────────────────────────────────────────────────────
 benchmarks:
   equal_weight_rebalance_frequency: "daily"
+  static_rebalance_frequency: "daily"
   static_weights:                # manual fixed allocation (example)
     SPY: 0.25
     EFA: 0.05

@@ -8,7 +8,12 @@ import pandas as pd
 import pytest
 
 from portfolio_rl.data.download import download_ticker
-from portfolio_rl.data.process import build_prices
+from portfolio_rl.data.process import (
+    build_prices,
+    validate_price_matrix,
+    write_data_manifest,
+)
+from portfolio_rl.metrics.returns import simple_returns
 
 
 def test_download_ticker_with_mocked_yfinance(
@@ -76,3 +81,39 @@ def test_build_prices_aligns_common_dates(tmp_path: Path) -> None:
 def test_build_prices_missing_ticker_raises(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError, match="MISSING"):
         build_prices(["MISSING"], tmp_path, tmp_path / "prices.parquet")
+
+
+def test_validate_price_matrix_rejects_duplicate_dates() -> None:
+    index = pd.to_datetime(["2024-01-02", "2024-01-02"])
+    prices = pd.DataFrame({"A": [10.0, 11.0]}, index=index)
+    with pytest.raises(ValueError, match="duplicates"):
+        validate_price_matrix(prices, ["A"])
+
+
+def test_write_data_manifest(tmp_path: Path) -> None:
+    raw_dir = tmp_path / "raw"
+    raw_dir.mkdir()
+    dates = pd.date_range("2024-01-02", periods=3, freq="B")
+    prices = pd.DataFrame({"A": [10.0, 11.0, 12.0]}, index=dates)
+    prices.to_parquet(raw_dir / "A.parquet")
+    returns = simple_returns(prices)
+    output = tmp_path / "processed" / "data_manifest.json"
+
+    manifest = write_data_manifest(
+        tickers=["A"],
+        raw_dir=raw_dir,
+        prices=prices,
+        returns=returns,
+        requested_start="2024-01-01",
+        requested_end_exclusive="2024-02-01",
+        price_field="A",
+        output_path=output,
+    )
+
+    assert output.exists()
+    assert manifest["price_observations"] == 3
+    assert manifest["return_observations"] == 2
+    assert manifest["common_period"] == {
+        "first_date": "2024-01-02",
+        "last_date": "2024-01-04",
+    }

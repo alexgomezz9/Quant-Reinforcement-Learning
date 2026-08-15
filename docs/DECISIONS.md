@@ -4,17 +4,20 @@
 
 Date: 2026-08-15
 
-Status: PROVISIONAL
+Status: FINAL
 
-The provisional universe remains SPY, EFA, TLT, IEF, GLD, VNQ, DBC and SHV.
-No asset is removed at this stage. The effective common sample begins
-approximately on 2007-01-11 because of historical availability.
+The universe is SPY, EFA, TLT, IEF, GLD, VNQ, DBC and SHV. No asset is removed.
+The validated common adjusted-price sample contains 4,773 observations from
+2007-01-11 through 2025-12-30, producing 4,772 simple-return observations.
+The data were downloaded on 2026-08-15 UTC from Yahoo Finance via yfinance.
 
-Rationale: the universe is retained as approved while final downloaded-data
-quality is still to be validated.
+Rationale: all eight raw series and the inner-joined matrix pass checks for
+schema, temporal order, duplicate dates, missing values and positive prices.
+SHV is the limiting series and begins on 2007-01-11.
 
 Implications: the processed common history must not be described as starting
-in 2005. Final universe and exact date range remain subject to data validation.
+in 2005. The requested end date is exclusive in yfinance; the last available
+observation before 2025-12-31 is 2025-12-30.
 
 ---
 
@@ -159,13 +162,15 @@ Date: 2026-08-15
 Status: FINAL
 
 The RL agent may act daily and Equal Weight will rebalance daily in the first
-comparison. Both use the same accounting and cost functions. Buy & Hold may be
-added later as a passive benchmark.
+comparison. Both use the same accounting and cost functions. The first
+benchmark set also includes Buy & Hold from an initially equal allocation and
+the configured static allocation rebalanced daily.
 
 Rationale: the first comparison uses a common decision frequency and common
 cost implementation.
 
 Implications: monthly rebalancing is not the primary Equal-Weight setting.
+Buy & Hold incurs no turnover or cost after its free initial allocation.
 
 ---
 
@@ -186,10 +191,63 @@ pending requirement question.
 
 ---
 
+## Decision 011 — Empirical CVaR estimator
+
+Date: 2026-08-15
+
+Status: FINAL
+
+For n observed losses and lower-tail probability alpha, define
+`k = ceil(alpha * n)`, sort losses from largest to smallest and calculate CVaR
+as the mean of exactly the k largest losses. With alpha = 0.05 and K = 60,
+CVaR is the mean of the three worst losses.
+
+Rationale: this removes ambiguity caused by quantile interpolation and tied
+observations.
+
+Implications: CVaR does not select a tail through a quantile threshold. VaR
+remains a separately reported quantile metric.
+
+---
+
+## Decision 012 — Historical-window warm-up
+
+Date: 2026-08-15
+
+Status: FINAL
+
+Any future environment or calculation requiring K = 60 historical returns
+starts only after all 60 observations exist. Incomplete windows are not padded
+with zeros, artificially forward-filled or completed with future information.
+
+Rationale: this is the approved causal warm-up convention.
+
+Implications: callers must delay the first risk-aware decision until the full
+historical window is observable; insufficient windows are rejected.
+
+---
+
+## Decision 013 — Backtest transition timing
+
+Date: 2026-08-15
+
+Status: FINAL
+
+The return row dated `t+1` is the simple adjusted-price return
+`P_(t+1) / P_t - 1`. Target weights `w_t` are selected at the close of `t`.
+Any rebalance cost is charged at `t`, and then `w_t` receives only the return
+from `t` to `t+1`. It never receives retrospectively the return ending at `t`.
+
+Rationale: this fixes the action/return alignment and prevents lookahead or a
+one-row retrospective attribution error.
+
+Implications: exported benchmark rows contain both `period_start` and
+`period_end`; the first return uses the free initial allocation.
+
+---
+
 ## Pending
 
-- [ ] Exact final historical date range after downloading and validating data.
-- [ ] Final asset universe after data-quality validation.
 - [ ] Feature set.
 - [ ] Lambda values and validation procedure.
 - [ ] PPO hyperparameters.

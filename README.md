@@ -27,7 +27,7 @@ the minimum critical path.
 ├── configs/              # YAML configuration (parameters, tickers, etc.)
 ├── data/
 │   ├── raw/              # Per-ticker OHLCV parquet files
-│   └── processed/        # Aligned price matrix
+│   └── processed/        # Aligned prices, simple returns, data manifest
 ├── docs/                 # Project specification
 ├── outputs/
 │   ├── figures/          # Equity curves, plots
@@ -87,9 +87,9 @@ ruff check src/ scripts/ tests/
 ## Roadmap
 
 - [x] PR0: Project scaffolding & configuration
-- [ ] PR1: Data pipeline (download + processing)
-- [ ] PR2: Financial metrics (Sharpe, CVaR, drawdown)
-- [ ] PR3: Benchmark strategies
+- [x] PR1: Data pipeline (download + processing)
+- [x] PR2: Financial metrics (Sharpe, CVaR, drawdown)
+- [x] PR3: Benchmark strategies
 - [ ] PR4: Walk-forward evaluation framework
 - [ ] PR5: RL environment (Gymnasium MDP)
 - [ ] PR6: PPO agent

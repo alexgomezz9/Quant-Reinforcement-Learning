@@ -292,6 +292,15 @@ class TestCVaRHistorical:
         returns = pd.Series([-0.20] + [0.01] * 19)
         assert cvar_historical(returns, alpha=0.05) == pytest.approx(0.20)
 
+    def test_top_k_uses_exact_count_despite_ties(self) -> None:
+        # n=20, alpha=0.10 -> k=2. Only losses 0.20 and one 0.10 are averaged.
+        returns = pd.Series([-0.20, -0.10, -0.10] + [0.01] * 17)
+        assert cvar_historical(returns, alpha=0.10) == pytest.approx(0.15)
+
+    def test_primary_window_averages_three_worst_losses(self) -> None:
+        returns = pd.Series([-0.30, -0.20, -0.10] + [0.01] * 57)
+        assert cvar_historical(returns, alpha=0.05) == pytest.approx(0.20)
+
     def test_cvar_increases_when_tail_losses_worsen(self) -> None:
         base = pd.Series([-0.10] + [0.01] * 19)
         worse = pd.Series([-0.25] + [0.01] * 19)

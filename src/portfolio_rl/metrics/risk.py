@@ -1,4 +1,4 @@
-"""Historical VaR and CVaR under a positive-loss convention.
+"""Historical VaR and top-k empirical CVaR under a positive-loss convention.
 
 Inputs are simple returns. They are converted to losses with ``loss = -return``.
 ``alpha`` is the lower-tail probability, so alpha=0.05 selects the worst 5% of
@@ -28,19 +28,13 @@ def var_historical(returns: pd.Series, alpha: float = 0.05) -> float:
 
 
 def cvar_historical(returns: pd.Series, alpha: float = 0.05) -> float:
-    """Compute historical CVaR/Expected Shortfall as an average loss.
+    """Compute empirical CVaR as the mean of the ``ceil(alpha*n)`` worst losses.
 
-    The tail contains losses greater than or equal to the historical VaR
-    threshold. For a return series with a genuine loss tail, the result is
-    positive and grows when those tail losses become more severe.
+    Selecting exactly the k largest losses avoids quantile interpolation and
+    tie ambiguity. For n=60 and alpha=0.05, exactly three losses are averaged.
     """
     values = _validated_returns(returns, alpha)
-    losses = -values
-    var = float(np.quantile(losses, 1.0 - alpha))
-    tail_losses = losses[losses >= var]
-    if tail_losses.size == 0:  # Defensive: quantile comes from the same sample.
-        raise RuntimeError("historical CVaR tail is unexpectedly empty.")
-    return float(tail_losses.mean())
+    return _top_k_cvar(values, alpha)
 
 
 def rolling_cvar(
@@ -68,9 +62,7 @@ def rolling_cvar(
         )
 
     def _cvar_window(values: np.ndarray) -> float:
-        losses = -values
-        var = np.quantile(losses, 1.0 - alpha)
-        return float(losses[losses >= var].mean())
+        return _top_k_cvar(values, alpha)
 
     return returns.rolling(window=window, min_periods=window).apply(
         _cvar_window, raw=True
@@ -111,6 +103,12 @@ def minimum_sample_size(alpha: float) -> int:
     """Minimum sample giving at least one expected observation in the tail."""
     _validate_alpha(alpha)
     return ceil(1.0 / alpha)
+
+
+def _top_k_cvar(returns: np.ndarray, alpha: float) -> float:
+    losses_descending = np.sort(-returns)[::-1]
+    tail_count = ceil(alpha * losses_descending.size)
+    return float(losses_descending[:tail_count].mean())
 
 
 def _validated_returns(returns: pd.Series, alpha: float) -> np.ndarray:
