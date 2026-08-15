@@ -89,10 +89,19 @@ python scripts/run_final_experiment.py --freeze-manifest
 
 # 11. Execute/resume the 108 definitive trainings and build OOS artifacts
 python scripts/run_final_experiment.py --run --jobs 3
+
+# 12. Execute/resume the frozen V3 and V4 architecture sensitivity experiments
+#     and build the read-only V1/V2/V3/V4 comparison
+python scripts/run_architecture_sensitivity.py --jobs 3
 ```
 
 The definitive tables and figures are written under
 `outputs/experiments/final/`, separately from development smoke artifacts.
+The V3/V4 outputs and four-condition comparison are written under
+`outputs/experiments/architecture_v3_128x128/`,
+`outputs/experiments/architecture_v4_128x128/` and
+`outputs/experiments/comparison_v1_v2_v3_v4/`. The orchestrator locates V1 and
+V2 by their frozen manifest contents and never rewrites them.
 
 ## Configuration
 

@@ -489,5 +489,63 @@ as continued training or persistent portfolio state.
 
 ## Pending
 
+## Decision 023 — Post-hoc PPO architecture sensitivity (V3/V4)
+
+Date: 2026-08-15
+
+Status: FINAL
+
+After completing the frozen V1 and V2 experiments, two additional conditions
+are predefined as a post-hoc architecture sensitivity analysis. V3 uses hidden
+layers [128, 128], action logit scale 5.0 and 20,480 timesteps; V4 uses hidden
+layers [128, 128], action logit scale 3.0 and 40,960 timesteps. Each condition
+retains the same 12 folds, seeds [20, 7, 2020], three reward variants, feature
+set, transaction costs, CVaR definition and strict OOS protocol, yielding 108
+independent trainings per condition. Execution is CPU-only, deterministic on
+test, without observation or reward normalisation and without cross-fold warm
+starts.
+
+The predefined contrasts are V3 minus V1 (capacity at scale 5.0 and 20,480
+steps), V4 minus V2 (capacity at scale 3.0 and 40,960 steps), V2 minus V1
+(joint scale/training-budget change at [64, 64]) and V4 minus V3 (the same
+joint change at [128, 128]). The latter two contrasts cannot identify the
+separate causal effects of scale and training budget.
+
+Rationale: V3/V4 test whether conclusions are sensitive to network capacity
+without altering the already evaluated V1/V2 protocol or using test outcomes
+to select a preferred model.
+
+Implications: V3/V4 are sensitivity analyses, not replacements for V1. No
+condition, seed or fold may be selected retrospectively as a winner. All four
+conditions and all predefined reward variants must be reported, including
+negative or unstable results. V1/V2 artefacts and manifests are read-only
+inputs to the comparison.
+
+---
+
+## Decision 024 — Reporting-only correction to capacity-effect legend
+
+Date: 2026-08-15
+
+Status: FINAL
+
+Post-execution visual QA found that figure `05_capacity_effects` contained the
+correct bar heights but an incorrect legend handle: the zero reference line
+was displayed as the symbol for V3−V1. No numeric table, model, trajectory,
+manifest or experimental result was affected. The frozen experiment runner is
+left unchanged to preserve its manifest checksums. A separate deterministic
+postprocessor regenerates only the PNG/PDF figure from the already exported
+`architecture_effects.csv` and records input/output checksums in
+`reporting_correction.json`.
+
+Rationale: a misleading visual legend is a genuine reporting defect, while
+retraining or modifying frozen experimental code would be unnecessary and
+would damage reproducibility.
+
+Implications: the corrected figure must be used in the thesis. The correction
+does not constitute tuning, result selection or a new experiment.
+
+---
+
 - [ ] Unconfirmed UAX formatting discrepancies recorded in
   `docs/UNIVERSITY_REQUIREMENTS.md`.
