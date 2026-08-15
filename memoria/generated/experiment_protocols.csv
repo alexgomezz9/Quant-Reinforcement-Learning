@@ -1,5 +1,0 @@
-experiment,role,policy,policy_net_arch,action_logit_scale,total_timesteps,rollouts_n_steps_256,minibatches_per_epoch,approx_minibatch_updates,learning_rate,n_steps,batch_size,n_epochs,gamma,gae_lambda,clip_range,ent_coef,vf_coef,max_grad_norm,device,transaction_cost_bps,cvar_alpha,cvar_window,seeds,folds,models,manifest_sha256
-V1,principal,MlpPolicy,64x64,5.0,20480,80,4,1600,0.0003,256,64,5,0.99,0.95,0.2,0.0,0.5,0.5,cpu,5,0.05,60,"20,7,2020",12,108,142f7c4ae72f50f6c5816045390e4dc913cd571cce7a9ad5287cc9a0e28f5ecd
-V2,post_hoc_sensitivity,MlpPolicy,64x64,3.0,40960,160,4,3200,0.0003,256,64,5,0.99,0.95,0.2,0.0,0.5,0.5,cpu,5,0.05,60,"20,7,2020",12,108,32573252f2b609757197c96547d05705e40f7ecd0b3d2d7f35701682663edeb0
-V3,post_hoc_sensitivity,MlpPolicy,128x128,5.0,20480,80,4,1600,0.0003,256,64,5,0.99,0.95,0.2,0.0,0.5,0.5,cpu,5,0.05,60,"20,7,2020",12,108,f202d50a37ec20bf32823c46871bc4662094dda0872036d75324112c87af4e48
-V4,post_hoc_sensitivity,MlpPolicy,128x128,3.0,40960,160,4,3200,0.0003,256,64,5,0.99,0.95,0.2,0.0,0.5,0.5,cpu,5,0.05,60,"20,7,2020",12,108,274ca351e77e005acdc08b38b60f74bd8708472c6b6ac369f3a1f10d28635588

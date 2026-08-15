@@ -42,3 +42,6 @@ Thumbs.db
 # University documents kept locally (may contain personal data)
 docs/*.pdf
 docs/*.docx
+
+# TFM manuscript - local only
+memoria/
