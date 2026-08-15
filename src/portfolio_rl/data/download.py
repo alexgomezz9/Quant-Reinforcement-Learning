@@ -33,7 +33,7 @@ def download_ticker(
     start:
         Start date (inclusive) in "YYYY-MM-DD" format.
     end:
-        End date (inclusive) in "YYYY-MM-DD" format.
+        End date (exclusive, following yfinance semantics) in "YYYY-MM-DD".
     output_dir:
         Directory where the parquet file will be written.
     overwrite:

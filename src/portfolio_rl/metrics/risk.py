@@ -1,81 +1,46 @@
-"""
-Tail-risk metrics: empirical VaR and CVaR (Expected Shortfall).
+"""Historical VaR and CVaR under a positive-loss convention.
 
-Both metrics operate on a Series of returns (negative = loss).
-All values are returned as negative floats representing losses.
-
-Key distinction
----------------
-VaR(alpha)  = quantile threshold: P(r < VaR) = alpha
-CVaR(alpha) = mean of returns *below* the VaR threshold (the tail average)
-
-CVaR is always <= VaR (worse or equal), and is the metric used in the
-RL reward function because it captures the severity of tail losses,
-not just the boundary.
+Inputs are simple returns. They are converted to losses with ``loss = -return``.
+``alpha`` is the lower-tail probability, so alpha=0.05 selects the worst 5% of
+returns (equivalently, the largest 5% of losses). Larger VaR/CVaR values mean
+greater downside risk.
 """
 
 from __future__ import annotations
 
+from math import ceil
+
 import numpy as np
 import pandas as pd
 
+from portfolio_rl.portfolio import VectorLike, validate_weights
+
 
 def var_historical(returns: pd.Series, alpha: float = 0.05) -> float:
-    """Compute empirical (historical) Value-at-Risk.
+    """Compute historical VaR as a loss at lower-tail probability ``alpha``.
 
-    Parameters
-    ----------
-    returns:
-        Daily return series. Negative values represent losses.
-    alpha:
-        Tail probability level. alpha=0.05 means the 5% worst days.
-
-    Returns
-    -------
-    float
-        VaR as a negative number (e.g. -0.02 means a loss of 2 %).
-        Interpretation: on the worst alpha% of days, losses exceed this value.
-
-    Raises
-    ------
-    ValueError
-        If returns is empty or alpha is not in (0, 1).
+    At least ``ceil(1 / alpha)`` finite observations are required, ensuring
+    that the requested tail represents at least one expected observation.
     """
-    _validate_inputs(returns, alpha)
-    return float(np.quantile(returns, alpha))
+    values = _validated_returns(returns, alpha)
+    losses = -values
+    return float(np.quantile(losses, 1.0 - alpha))
 
 
 def cvar_historical(returns: pd.Series, alpha: float = 0.05) -> float:
-    """Compute empirical (historical) CVaR / Expected Shortfall.
+    """Compute historical CVaR/Expected Shortfall as an average loss.
 
-    CVaR is the mean of all returns that fall below the VaR threshold.
-    It answers: "given that we are in the worst alpha% of days,
-    what is the average loss?"
-
-    Parameters
-    ----------
-    returns:
-        Daily return series. Negative values represent losses.
-    alpha:
-        Tail probability level. alpha=0.05 means the worst 5% of days.
-
-    Returns
-    -------
-    float
-        CVaR as a negative number. Always <= VaR (same or worse).
-
-    Raises
-    ------
-    ValueError
-        If returns is empty or alpha is not in (0, 1).
+    The tail contains losses greater than or equal to the historical VaR
+    threshold. For a return series with a genuine loss tail, the result is
+    positive and grows when those tail losses become more severe.
     """
-    _validate_inputs(returns, alpha)
-    var = var_historical(returns, alpha)
-    tail = returns[returns <= var]
-    if tail.empty:
-        # Edge case: no return falls below VaR threshold (very short series)
-        return var
-    return float(tail.mean())
+    values = _validated_returns(returns, alpha)
+    losses = -values
+    var = float(np.quantile(losses, 1.0 - alpha))
+    tail_losses = losses[losses >= var]
+    if tail_losses.size == 0:  # Defensive: quantile comes from the same sample.
+        raise RuntimeError("historical CVaR tail is unexpectedly empty.")
+    return float(tail_losses.mean())
 
 
 def rolling_cvar(
@@ -83,50 +48,95 @@ def rolling_cvar(
     window: int,
     alpha: float = 0.05,
 ) -> pd.Series:
-    """Compute a rolling CVaR estimate over a sliding window.
+    """Compute causal rolling CVaR from each trailing historical window.
 
-    This is the estimator used inside the RL reward function:
-        reward_t = net_return_t - lambda * rolling_cvar_t
-
-    Parameters
-    ----------
-    returns:
-        Daily return series.
-    window:
-        Number of past days to include in each CVaR estimate (K in the spec).
-        Must be >= 2 / alpha to have at least 2 observations in the tail.
-    alpha:
-        Tail probability level (default 0.05).
-
-    Returns
-    -------
-    pd.Series
-        Rolling CVaR series, same index as `returns`.
-        First (window - 1) values are NaN (insufficient history).
-
-    Notes
-    -----
-    With window=60 and alpha=0.05, each estimate uses the worst ~3 returns,
-    which is noisy but workable. With alpha=0.01 you would need window>=200
-    for at least 2 tail observations — see docs/project_spec.md.
+    The value indexed by t uses the window ending at t. A caller choosing an
+    action at t must pass only returns already observable at that time; this
+    function never shifts, fetches or appends a future return.
     """
-    _validate_inputs(returns, alpha)
+    _validate_alpha(alpha)
+    _validate_finite_series(returns)
+    minimum = minimum_sample_size(alpha)
+    if not isinstance(window, int) or window < minimum:
+        raise ValueError(
+            f"window must be an integer >= {minimum} for alpha={alpha}."
+        )
+    if len(returns) < window:
+        raise ValueError(
+            f"insufficient sample: need at least window={window} observations, "
+            f"got {len(returns)}."
+        )
 
-    def _cvar_window(r: np.ndarray) -> float:
-        var = np.quantile(r, alpha)
-        tail = r[r <= var]
-        return float(tail.mean()) if len(tail) > 0 else float(var)
+    def _cvar_window(values: np.ndarray) -> float:
+        losses = -values
+        var = np.quantile(losses, 1.0 - alpha)
+        return float(losses[losses >= var].mean())
 
     return returns.rolling(window=window, min_periods=window).apply(
         _cvar_window, raw=True
     )
 
 
-# ── Internal helpers ──────────────────────────────────────────────────
+def portfolio_cvar_historical(
+    historical_asset_returns: pd.DataFrame | np.ndarray,
+    target_weights: VectorLike,
+    alpha: float = 0.05,
+) -> float:
+    """CVaR of current target weights using only the supplied history.
+
+    This is the reusable mathematical operation for the future reward at time
+    t. The caller must supply exactly the historical asset-return rows available
+    at t. There is deliberately no argument for the realized t-to-t+1 return.
+    """
+    weights = validate_weights(target_weights)
+    matrix = np.asarray(historical_asset_returns, dtype=float)
+    if matrix.ndim != 2 or matrix.shape[0] == 0:
+        raise ValueError(
+            "historical_asset_returns must be a non-empty two-dimensional matrix."
+        )
+    if matrix.shape[1] != weights.size:
+        raise ValueError(
+            "historical_asset_returns columns must match target_weights size."
+        )
+    if not np.isfinite(matrix).all():
+        raise ValueError("historical_asset_returns must contain only finite values.")
+    if np.any(matrix < -1.0):
+        raise ValueError("simple asset returns cannot be below -1.")
+
+    portfolio_returns = pd.Series(matrix @ weights)
+    return cvar_historical(portfolio_returns, alpha=alpha)
 
 
-def _validate_inputs(returns: pd.Series, alpha: float) -> None:
+def minimum_sample_size(alpha: float) -> int:
+    """Minimum sample giving at least one expected observation in the tail."""
+    _validate_alpha(alpha)
+    return ceil(1.0 / alpha)
+
+
+def _validated_returns(returns: pd.Series, alpha: float) -> np.ndarray:
+    _validate_alpha(alpha)
+    _validate_finite_series(returns)
+    minimum = minimum_sample_size(alpha)
+    if len(returns) < minimum:
+        raise ValueError(
+            f"insufficient sample for alpha={alpha}: need at least {minimum} "
+            f"observations, got {len(returns)}."
+        )
+    values = returns.to_numpy(dtype=float)
+    if np.any(values < -1.0):
+        raise ValueError("simple returns cannot be below -1.")
+    return values
+
+
+def _validate_finite_series(returns: pd.Series) -> None:
+    if not isinstance(returns, pd.Series):
+        raise TypeError("returns must be a pandas Series.")
     if returns.empty:
         raise ValueError("returns series is empty.")
-    if not (0 < alpha < 1):
+    if not np.isfinite(returns.to_numpy(dtype=float)).all():
+        raise ValueError("returns must contain only finite values; NaN is not allowed.")
+
+
+def _validate_alpha(alpha: float) -> None:
+    if not np.isfinite(alpha) or not 0.0 < alpha < 1.0:
         raise ValueError(f"alpha must be in (0, 1), got {alpha}.")

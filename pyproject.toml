@@ -20,7 +20,6 @@ dependencies = [
     "yfinance>=0.2.36",       # market data download
     "matplotlib>=3.8",        # plotting
     "pyyaml>=6.0",            # config files
-    "mlflow>=2.10",           # experiment tracking
 ]
 
 # Optional groups — install with: pip install -e ".[dev]" or ".[rl]"
@@ -36,6 +35,9 @@ rl = [
     "gymnasium>=0.29",
     "stable-baselines3>=2.2",
     "torch>=2.1",
+]
+tracking = [
+    "mlflow>=2.10",           # optional experiment tracking
 ]
 
 # ── Tool configuration ──────────────────────────────────────────────
@@ -65,4 +67,7 @@ ignore = ["E501"]  # line length handled by black
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-v --tb=short"
+addopts = "-v --tb=short -m 'not integration'"
+markers = [
+    "integration: requires locally downloaded market-data artifacts",
+]

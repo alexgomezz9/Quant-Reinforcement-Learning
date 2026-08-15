@@ -17,6 +17,8 @@ universe:
 
 # ── Data ────────────────────────────────────────────────────────────
 data:
+  # Request the longest available history. Because SHV starts later, the
+  # effective common sample begins approximately on 2007-01-11.
   start_date: "2005-01-01"
   end_date: "2025-12-31"
   price_field: "Adj Close"       # adjusted for splits & dividends
@@ -33,19 +35,17 @@ features:
 
 # ── Risk ────────────────────────────────────────────────────────────
 risk:
-  cvar_alpha: [0.05, 0.01]      # CVaR confidence levels
-  cvar_window: 60               # K — rolling window for empirical CVaR
-  # NOTE: alpha=0.01 with K=60 uses only ~0.6 tail observations.
-  # For alpha=0.01, sensitivity analysis should use K>=120.
+  cvar_alpha: 0.05              # lower-tail probability (primary setting)
+  cvar_window: 60               # K — historical observations available at t
 
 # ── Transaction Costs ───────────────────────────────────────────────
 costs:
-  baseline_bps: 5               # basis points per unit of turnover
+  baseline_bps: 5               # 0.0005 per unit of one-way turnover
   sensitivity_bps: 10           # for sensitivity analysis
 
 # ── Benchmarks ──────────────────────────────────────────────────────
 benchmarks:
-  rebalance_frequency: "monthly" # BM = beginning of month
+  equal_weight_rebalance_frequency: "daily"
   static_weights:                # manual fixed allocation (example)
     SPY: 0.25
     EFA: 0.05
@@ -64,9 +64,10 @@ walk_forward:
 
 # ── RL (placeholder — configured when we reach PR5+) ───────────────
 rl:
-  reward: "net_return_minus_cvar"  # reward_t = r_t - lambda * CVaR_hat
+  # CVaR_t uses only the K returns known when target weights w_t are selected.
+  reward: "net_return_minus_cvar"  # r_net(t+1) - lambda * positive_loss_CVaR_t
   cvar_lambda: 0.5                 # penalty weight (tunable)
-  algorithms: ["PPO", "SAC"]
+  algorithms: ["PPO"]
   seed: 42
 
 # ── MLflow ──────────────────────────────────────────────────────────

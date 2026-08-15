@@ -20,8 +20,8 @@ This TFM studies whether Reinforcement Learning (RL) can learn dynamic portfolio
 
 1. Implement a reproducible pipeline for multi-asset daily portfolio allocation.
 2. Evaluate RL policies under strict out-of-sample testing with walk-forward validation.
-3. Incorporate explicit tail-risk control using CVaR at alpha = 0.05 and 0.01.
-4. Compare RL agents (PPO and SAC) to classical benchmarks (Equal-Weight, Static, Markowitz/Risk-Parity if time).
+3. Incorporate explicit tail-risk control using CVaR at lower-tail probability alpha = 0.05.
+4. Compare PPO to classical benchmarks (Equal-Weight and Static; additional methods only if time permits).
 5. Analyze robustness under regime shifts(2008 crisis. covid etc) and sensitivity to transaction costs.
 
 ---
@@ -37,7 +37,7 @@ This TFM studies whether Reinforcement Learning (RL) can learn dynamic portfolio
 
 ## 4) Asset Universe & Data
 
-**Assets (8 ETFs, final list):**
+**Assets (8 ETFs, provisional list):**
 
 | Ticker | Description                     | Role in portfolio          |
 |--------|---------------------------------|----------------------------|
@@ -54,7 +54,8 @@ This TFM studies whether Reinforcement Learning (RL) can learn dynamic portfolio
 
 **Data source:** Yahoo Finance via `yfinance`.
 **Frequency:** Daily.
-**Period:** 2005–2025 (subject to ticker availability).
+**Requested download period:** 2005–2025. Because SHV is the limiting asset,
+the effective common sample begins approximately on 2007-01-11.
 **Price field:** adjusted close (corporate actions handled).
 
 **Data storage plan**
@@ -78,10 +79,11 @@ This TFM studies whether Reinforcement Learning (RL) can learn dynamic portfolio
 
 ## 6) Benchmarks (must exist before RL)
 
-Minimum set:
-- Buy & Hold (per-asset)
-- Equal-Weight (periodic rebalance)
+Minimum first comparison:
+- Equal-Weight (daily rebalance)
 - Static allocation (manual fixed weights)
+
+Buy & Hold may be added later as a passive benchmark.
 
 Optional (if time):
 - Risk parity
@@ -112,21 +114,24 @@ Continuous vector in R^N that is transformed to valid weights:
 ### Transition
 At each step:
 1. action -> target weights
-2. apply transaction cost proportional to turnover
-3. realize next-day asset returns
-4. compute portfolio return net of costs
-5. update portfolio value + weights after market drift
+2. compute one-way turnover against pre-trade weights after market drift
+3. apply transaction cost `0.0005 * turnover` (except the initial allocation)
+4. realize next-day simple asset returns
+5. update wealth exactly as `W' = W * (1 - cost) * (1 + gross_return)`
+6. update weights after market drift
 
 ### Reward
 Base reward starts as **net daily portfolio return**.
 
-CVaR control options:
-1) **Soft penalty (baseline)**
-   `reward_t = net_return_t - λ * CVaR_hat(alpha, K)`
-2) **Lagrangian / constrained (advanced)**
-   dual update to enforce `CVaR_hat(alpha, K) <= δ`
+CVaR is represented as a positive loss. At time t, after choosing target
+weights `w_t`, its value is computed only from the K historical asset returns
+already observable at t:
 
-We will implement (1) first, then (2) if time permits.
+`historical_portfolio_returns = historical_asset_returns @ w_t`
+
+`reward_t = net_return_(t+1) - λ * CVaR_t(w_t)`
+
+The realized return from t to t+1 must not enter `CVaR_t(w_t)`.
 
 **Normalization note:** `net_return_t` is O(1e-3) daily, while `CVaR_hat` depends on the window and may have a different scale. Care must be taken to normalize or scale λ so that neither term dominates training. This will be addressed during reward tuning in the RL phase.
 
@@ -134,14 +139,12 @@ We will implement (1) first, then (2) if time permits.
 
 ## 8) Tail-Risk Estimation (CVaR)
 
-We use historical empirical CVaR on a rolling window of portfolio returns.
+We use historical empirical CVaR on losses `loss = -return`. VaR and CVaR are
+reported as losses, so a larger positive value means more downside risk.
 
-- CVaR levels: alpha = 0.05 (primary) and alpha = 0.01 (sensitivity only)
-- Rolling window length: `K = 60` (baseline), sensitivity K ∈ {20, 120} if time
-
-**Statistical note:** With K=60 and alpha=0.01, only ~0.6 observations fall in the tail, making the estimate unstable. Therefore:
-- alpha=0.05 with K=60 is the **primary** configuration (≈3 tail obs — still noisy but usable).
-- alpha=0.01 is reported only as **sensitivity analysis** and should use K≥120.
+- Lower-tail probability: alpha = 0.05.
+- Historical window length: `K = 60`.
+- Alpha = 0.01 is outside the critical path and is not a primary setting.
 
 ---
 
@@ -155,7 +158,9 @@ Baseline plan:
 - Slide: 1 year
 - Aggregate OOS returns across windows
 
-**Note on early folds:** With data starting in 2005, the first training window (2005-2009) happens to include the 2008 crisis. Later folds trained on calmer periods may behave differently. We will document per-fold regime context in the analysis.
+**Note on early folds:** The common sample begins approximately on 2007-01-11,
+not in 2005. Exact fold boundaries remain pending and must be derived from the
+processed common calendar.
 
 We report:
 - per-window metrics
@@ -172,7 +177,7 @@ Core metrics:
 - Sharpe ratio
 - Sortino ratio (optional)
 - Max drawdown
-- VaR and CVaR (95% and 99%)
+- VaR and CVaR at the 5% lower tail (primary)
 - Turnover (proxy for trading intensity)
 - Cost impact: gross vs net (optional)
 
@@ -180,10 +185,8 @@ Core metrics:
 
 ## 11) Tracking & Experiment Management
 
-- Use MLflow for:
-  - params (W, K, alpha, cost_bps, algo)
-  - metrics (per-episode, per-window, aggregated OOS)
-  - artifacts (equity curves, tables, configs, model checkpoints)
+MLflow is optional and outside the minimum critical path. Reproducibility must
+not depend on it.
 
 ---
 

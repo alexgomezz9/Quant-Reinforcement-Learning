@@ -354,7 +354,9 @@ Usa normas APA 7a edicion. Fuentes habituales:
 | 5. Resultados y discusion | 5-15 |
 | 6. Conclusiones | 5-10 |
 
-El TFM debe tener entre 50.000 y 60.000 palabras.
+La indicacion de 50.000--60.000 palabras de la plantilla Word es una errata
+confirmada por el Master. El criterio operativo es un minimo orientativo de
+aproximadamente 60 paginas, sin contar anexos ni codigo.
 
 ## Colores UAX
 

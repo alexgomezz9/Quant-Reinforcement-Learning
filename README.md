@@ -7,7 +7,10 @@ Dynamic multi-asset portfolio allocation using Reinforcement Learning with expli
 
 ## Objective
 
-Study whether RL agents (PPO, SAC) can learn allocation policies that improve downside protection — measured by CVaR and maximum drawdown — compared to classical benchmarks, under strict out-of-sample evaluation with transaction costs.
+Study whether PPO policies can improve downside protection — measured by CVaR
+and maximum drawdown — compared to classical benchmarks under strict
+out-of-sample evaluation with transaction costs. SAC is optional and outside
+the minimum critical path.
 
 ## Key Features
 
@@ -16,7 +19,7 @@ Study whether RL agents (PPO, SAC) can learn allocation policies that improve do
 - **Walk-forward validation**: no lookahead bias, strict OOS evaluation
 - **Transaction costs**: included in all strategies (5–10 bps)
 - **Classical benchmarks**: Equal-Weight, Buy & Hold, Static allocation
-- **MLflow tracking**: full experiment reproducibility
+- **Optional MLflow tracking**: not required by the minimum experiment
 
 ## Project Structure
 
@@ -35,7 +38,7 @@ Study whether RL agents (PPO, SAC) can learn allocation policies that improve do
 │   ├── metrics/          # Returns, Sharpe, CVaR, drawdown
 │   ├── benchmarks/       # Classical strategies
 │   ├── env/              # Gymnasium RL environment
-│   ├── agents/           # PPO, SAC wrappers
+│   ├── agents/           # PPO wrapper; SAC optional later
 │   └── evaluation/       # Walk-forward, reporting
 └── tests/                # Unit & integration tests
 ```

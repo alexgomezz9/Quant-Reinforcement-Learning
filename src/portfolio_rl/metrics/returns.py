@@ -49,6 +49,16 @@ def log_returns(prices: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:
     return np.log(prices / prices.shift(1)).dropna()
 
 
+def simple_returns(prices: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:
+    """Compute simple asset returns ``P_t / P_(t-1) - 1``.
+
+    Simple returns are the required input for portfolio P&L and wealth
+    accounting. Log returns may be used as model features, but cannot replace
+    simple returns in a weighted portfolio wealth update.
+    """
+    return prices.pct_change(fill_method=None).dropna()
+
+
 def annualised_return(
     returns: pd.Series,
     returns_type: str = "log",
@@ -61,13 +71,15 @@ def annualised_return(
         Daily return series.
     returns_type:
         "log" (default) or "simple".
-        - log    → arithmetic mean × 252 (exact for log returns).
+        - log    → mean × 252, an annualised continuously compounded rate.
         - simple → geometric mean: (∏(1+r))^(252/n) − 1 (compound growth).
 
     Returns
     -------
     float
-        Annualised return (e.g. 0.08 means 8 % per year).
+        For simple input, annualised compounded growth. For log input, an
+        annualised log rate; use ``np.expm1(result)`` to express that log rate
+        as an equivalent simple annual return.
     """
     r = returns.dropna()
     if returns_type == "log":
@@ -204,8 +216,12 @@ def sortino_ratio(returns: pd.Series, risk_free_rate: float = 0.0) -> float:
     """
     daily_rf = risk_free_rate / TRADING_DAYS_PER_YEAR
     excess = returns.dropna() - daily_rf
-    downside = excess[excess < 0]
-    downside_std = downside.std(ddof=1)
-    if downside_std < EPS or np.isnan(downside_std):
+    if excess.empty:
         return 0.0
-    return float(excess.mean() / downside_std * np.sqrt(TRADING_DAYS_PER_YEAR))
+    downside = np.minimum(excess.to_numpy(dtype=float), 0.0)
+    downside_deviation = float(np.sqrt(np.mean(np.square(downside))))
+    if downside_deviation < EPS:
+        return 0.0
+    return float(
+        excess.mean() / downside_deviation * np.sqrt(TRADING_DAYS_PER_YEAR)
+    )
