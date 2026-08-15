@@ -97,29 +97,32 @@ All benchmarks must be evaluated under the same walk-forward protocol and costs.
 ## 7) MDP Formulation (Environment)
 
 ### State (Observation)
-A flattened vector built from:
-- Window of features over W days (e.g., returns, vol, momentum)
-- Current portfolio weights
-- Portfolio value normalization (optional)
+A float32 vector of 40 values at close t:
 
-Defaults:
-- Lookback window `W = 60` (tunable)
-- Features baseline: log-returns, rolling volatility (20d), rolling Sharpe proxy (20d)
-- Optional: regime indicator / correlation summary
+- Four causal, unnormalised features for each of eight assets (32 values):
+  latest simple return, cumulative log return over 20 sessions, cumulative log
+  return over 60 sessions and daily sample volatility over 20 sessions.
+- Eight current pre-trade portfolio weights.
+
+All rolling calculations end at t. The complete 60-return warm-up is required;
+there is no zero padding, future filling, global normalisation, rolling Sharpe
+or additional technical indicator in the implemented environment.
 
 ### Action
-Continuous vector in R^N that is transformed to valid weights:
-- long-only, weights sum to 1 (simplex)
-- implemented via softmax or clipping + renormalization
+The continuous Gymnasium action space is `Box(-1, 1, shape=(8,))`. The action
+is multiplied by 5.0 and transformed with a numerically stable softmax. The
+result is deterministic, long-only, fully invested and sums to one.
 
 ### Transition
 At each step:
-1. action -> target weights
-2. compute one-way turnover against pre-trade weights after market drift
-3. apply transaction cost `0.0005 * turnover` (except the initial allocation)
-4. realize next-day simple asset returns
-5. update wealth exactly as `W' = W * (1 - cost) * (1 + gross_return)`
-6. update weights after market drift
+1. construct the observation at close t using only information through t;
+2. transform the action into target weights;
+3. compute one-way turnover against pre-trade weights after market drift;
+4. apply transaction cost `0.0005 * turnover` (except the initial allocation);
+5. compute target-dependent CVaR from exactly the 60 returns ending at t;
+6. realise only the next simple asset return `P_(t+1)/P_t - 1`;
+7. update wealth exactly as `W' = W * (1 - cost) * (1 + gross_return)`;
+8. update weights after market drift and advance to t+1.
 
 ### Reward
 Base reward starts as **net daily portfolio return**.
@@ -162,13 +165,28 @@ We evaluate out-of-sample performance using walk-forward splits.
 
 Baseline plan:
 - Train window: 5 years
+- Validation window: 1 year
 - Test window: 1 year
 - Slide: 1 year
 - Aggregate OOS returns across windows
 
+Training windows are rolling, not expanding. Calendar-year offsets and the
+real observed return index determine all boundaries; 252 rows are never
+assumed. Lambda and hyperparameters may use validation only. The corresponding
+test block remains outside selection.
+
+The 60 observed returns immediately preceding validation/test are available as
+non-scored context for the first feature and CVaR calculation. They are not
+counted as evaluation returns. Environment episode bounds are the inclusive
+dates of scored returns: reset observes the preceding date, and the first
+`step` realizes the return ending on the episode start date. The first and last
+`period_end` therefore match the walk-forward block exactly. Each training
+block reserves its first 60 rows as internal warm-up. Only complete test
+calendar years are emitted.
+
 **Note on early folds:** The common sample begins on 2007-01-11, not in 2005.
-Exact fold boundaries remain pending and must be derived from the processed
-common calendar.
+Exact fold boundaries are generated reproducibly from the processed calendar
+by `scripts/show_walk_forward_folds.py`.
 
 We report:
 - per-window metrics

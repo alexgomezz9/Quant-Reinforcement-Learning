@@ -52,6 +52,7 @@ cd tfm
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
+pip install -e ".[environment]"
 
 # 2. Install pre-commit hooks
 pre-commit install
@@ -64,6 +65,9 @@ python scripts/build_processed_prices.py
 
 # 5. Run benchmarks
 python scripts/run_benchmarks.py
+
+# 6. Export calendar-based train/validation/test folds
+python scripts/show_walk_forward_folds.py
 ```
 
 ## Configuration
@@ -90,8 +94,8 @@ ruff check src/ scripts/ tests/
 - [x] PR1: Data pipeline (download + processing)
 - [x] PR2: Financial metrics (Sharpe, CVaR, drawdown)
 - [x] PR3: Benchmark strategies
-- [ ] PR4: Walk-forward evaluation framework
-- [ ] PR5: RL environment (Gymnasium MDP)
+- [x] PR4: Walk-forward evaluation framework
+- [x] PR5: RL environment (Gymnasium MDP)
 - [ ] PR6: PPO agent
 - [ ] PR7: SAC agent + comparison
 - [ ] PR8: Sensitivity & robustness analysis

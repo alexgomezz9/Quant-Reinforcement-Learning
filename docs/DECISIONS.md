@@ -246,12 +246,132 @@ Implications: exported benchmark rows contain both `period_start` and
 
 ---
 
+## Decision 014 — Causal market feature set
+
+Date: 2026-08-15
+
+Status: FINAL
+
+At close t, each of the eight assets contributes four unnormalised features:
+the simple return ending at t, cumulative log return over the last 20 observed
+sessions, cumulative log return over the last 60 observed sessions and the
+20-session sample standard deviation of simple returns (`ddof=1`, daily and
+not annualised). The complete feature vector has 32 values.
+
+Rationale: this is the approved minimal, explainable feature set. Cumulative
+log returns are selected consistently with the configured log-return option.
+
+Implications: the first feature row requires 60 complete historical returns.
+No global-dataset normalisation or additional technical indicator is used.
+Any later normalisation must be fitted using training data only.
+
+---
+
+## Decision 015 — Rolling train/validation/test protocol
+
+Date: 2026-08-15
+
+Status: FINAL
+
+Walk-forward folds use a rolling five-calendar-year training window, followed
+by one calendar year of validation and one calendar year of test, with a
+one-year slide. Boundaries use the real observed return calendar and
+`DateOffset(years=...)`, never an assumed 252 rows per year. Only complete test
+years are emitted.
+
+Rationale: validation is required for lambda and hyperparameter selection,
+while each test block must remain outside all selection for its fold.
+
+Implications: train, validation and test calendar blocks do not overlap within
+a fold, and aggregated test blocks do not overlap across folds. Training is
+rolling, not expanding. Its first 60 rows provide internal warm-up and are not
+training transitions; validation and test use separate prior context as stated
+in Decision 016.
+
+---
+
+## Decision 016 — Context history versus scored periods
+
+Date: 2026-08-15
+
+Status: FINAL
+
+Validation and test each receive exactly the 60 observed return rows preceding
+their first scored row as context for features and CVaR. Context rows remain
+strictly earlier than the evaluation period and are not counted or scored as
+validation/test returns.
+
+Rationale: a causal risk/state window must be available at the first decision
+without padding or discarding the beginning of every evaluation block.
+
+Implications: context may come from the immediately preceding temporal block,
+but outcomes in the evaluation block cannot affect its first observation or
+CVaR. Each training block reserves its first 60 rows as internal warm-up.
+
+---
+
+## Decision 017 — Gymnasium state and action representation
+
+Date: 2026-08-15
+
+Status: FINAL
+
+For eight assets, the observation is a float32 vector of dimension 40: the 32
+market features from Decision 014 followed by eight current pre-trade weights.
+The action space is the PPO-friendly continuous box `[-1, 1]^8`. Actions are
+multiplied by the fixed logit scale 5.0 and transformed deterministically by a
+numerically stable softmax:
+
+`w_i = exp(5*a_i - max_j(5*a_j)) / sum_j exp(5*a_j - max_k(5*a_k))`.
+
+Rationale: the representation is simple, bounded, compatible with continuous
+control and guarantees a long-only, fully-invested portfolio.
+
+Implications: no clipping or post-hoc weight repair is needed. All target
+weights are non-negative and sum to one.
+
+---
+
+## Decision 018 — Gymnasium episode and transition semantics
+
+Date: 2026-08-15
+
+Status: FINAL
+
+Episodes receive explicit inclusive bounds for the dates of the returns to be
+scored and never select a random start. If the first scored return ends at
+t+1, reset exposes the state at close t using the immediately preceding
+60-return context. At reset, wealth is one and pre-trade weights are Equal
+Weight. The first target action is the free initial allocation. At each close
+t:
+
+1. observe features and pre-trade weights using information through t;
+2. transform the action into target weights;
+3. calculate turnover and costs (zero for the first allocation);
+4. calculate `CVaR_t(w_t)` from exactly the 60 returns ending at t;
+5. realise only `P_(t+1)/P_t - 1`;
+6. update wealth and market-drifted weights;
+7. advance to t+1.
+
+Baseline reward is the net return. Risk-aware reward is
+`net_return_(t+1) - lambda * CVaR_t(w_t)`. Lambda remains configurable and is
+not final.
+
+Rationale: this directly implements the causal timing in Decisions 006-008 and
+013 while reusing the shared accounting and CVaR functions.
+
+Implications: the first and last `period_end` values match the episode's
+inclusive start and end bounds exactly, preventing an off-by-one error when a
+walk-forward validation/test segment is passed to the environment. Audit
+`info` exposes dates, weights, turnover, cost, gross and net returns, CVaR
+window, CVaR and wealth only after the step.
+
+---
+
 ## Pending
 
-- [ ] Feature set.
 - [ ] Lambda values and validation procedure.
 - [ ] PPO hyperparameters.
-- [ ] Walk-forward and train/validation/test configuration.
 - [ ] Final additional benchmark set.
 - [ ] Final experiment matrix.
 - [ ] Unconfirmed UAX formatting discrepancies recorded in

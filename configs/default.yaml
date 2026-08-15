@@ -26,12 +26,12 @@ data:
   raw_dir: "data/raw"
   processed_dir: "data/processed"
 
-# ── Features (for RL state, built later) ────────────────────────────
+# ── Features (causal market state at close t) ──────────────────────
 features:
-  lookback_window: 60            # W — days of history in observation
-  log_returns: true
-  rolling_vol_window: 20         # days for rolling volatility
-  rolling_sharpe_window: 20      # days for rolling Sharpe proxy
+  lookback_window: 60            # complete historical returns required at t
+  cumulative_return_type: "log"
+  cumulative_return_windows: [20, 60]
+  realized_vol_window: 20        # daily sample std, not annualised
 
 # ── Risk ────────────────────────────────────────────────────────────
 risk:
@@ -60,14 +60,16 @@ benchmarks:
 # ── Walk-Forward Validation ─────────────────────────────────────────
 walk_forward:
   train_years: 5
+  validation_years: 1
   test_years: 1
   slide_years: 1                # how far to advance each fold
 
-# ── RL (placeholder — configured when we reach PR5+) ───────────────
+# ── RL environment (agent training remains pending) ────────────────
 rl:
   # CVaR_t uses only the K returns known when target weights w_t are selected.
   reward: "net_return_minus_cvar"  # r_net(t+1) - lambda * positive_loss_CVaR_t
   cvar_lambda: 0.5                 # penalty weight (tunable)
+  action_logit_scale: 5.0          # [-1,1] action scaled before stable softmax
   algorithms: ["PPO"]
   seed: 42
 
