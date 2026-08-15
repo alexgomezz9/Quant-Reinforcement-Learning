@@ -36,3 +36,7 @@ Thumbs.db
 # ── Misc ────────────────────────────────────────────────────────────
 *.log
 .env
+
+# University documents kept locally (may contain personal data)
+docs/*.pdf
+docs/*.docx
