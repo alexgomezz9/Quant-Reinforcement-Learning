@@ -54,6 +54,10 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 pip install -e ".[environment]"
 
+# CPU-only PPO dependencies (avoids unnecessary CUDA wheels)
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install stable-baselines3 --no-deps
+
 # 2. Install pre-commit hooks
 pre-commit install
 
@@ -68,6 +72,17 @@ python scripts/run_benchmarks.py
 
 # 6. Export calendar-based train/validation/test folds
 python scripts/show_walk_forward_folds.py
+
+# 7. Training-only reward-scale diagnostic (development artifact)
+python scripts/analyze_reward_scale.py --fold 0 --seed 42
+
+# 8. One-fold PPO baseline smoke test; validation only
+python scripts/run_ppo_smoke.py --fold 0 --reward-mode baseline \
+  --cvar-lambda 0 --seed 42 --timesteps 4096
+
+# 9. Aggregate completed baseline/risk-aware smoke artifacts
+python scripts/summarize_ppo_smoke.py --fold 0 --seed 42 --timesteps 4096 \
+  --lambdas 0.079 0.16 0.32
 ```
 
 ## Configuration

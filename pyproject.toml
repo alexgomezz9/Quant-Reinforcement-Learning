@@ -36,8 +36,8 @@ environment = [
 ]
 rl = [
     "gymnasium>=1.0,<2",
-    "stable-baselines3>=2.2",
-    "torch>=2.1",
+    "stable-baselines3>=2.9,<3",
+    "torch>=2.8,<3",
 ]
 tracking = [
     "mlflow>=2.10",           # optional experiment tracking

@@ -214,6 +214,11 @@ Core metrics:
 MLflow is optional and outside the minimum critical path. Reproducibility must
 not depend on it.
 
+The implemented PPO development entry point uses Stable-Baselines3, explicit
+fold/reward/lambda/seed/timestep parameters, deterministic validation and
+auditable trajectory exports. Current one-fold runs are labelled SMOKE and are
+not final experiments. Test blocks remain unavailable for parameter selection.
+
 ---
 
 ## 12) Implementation Principles (Coding Rules)

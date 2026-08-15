@@ -17,6 +17,7 @@ data/processed/
 # ── Outputs (regenerable via scripts) ───────────────────────────────
 outputs/figures/
 outputs/reports/
+outputs/smoke/
 
 # ── MLflow tracking ─────────────────────────────────────────────────
 mlruns/

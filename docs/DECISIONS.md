@@ -368,6 +368,52 @@ window, CVaR and wealth only after the step.
 
 ---
 
+## Decision 019 — PPO development smoke configuration
+
+Date: 2026-08-15
+
+Status: PROVISIONAL
+
+The first PPO integration check uses Stable-Baselines3 on CPU, fold 0, seed
+42 and 4,096 timesteps. PPO uses an MLP with two hidden layers of 64 units,
+learning rate 0.0003, rollout length 256, batch size 64, five epochs, gamma
+0.99, GAE lambda 0.95, clip range 0.2, entropy coefficient 0, value
+coefficient 0.5 and maximum gradient norm 0.5. Evaluation is deterministic
+and restricted to validation.
+
+Rationale: this is a moderate, bounded budget for verifying the complete
+training/evaluation path, not for estimating final performance.
+
+Implications: these hyperparameters and all resulting metrics are labelled
+DEVELOPMENT/SMOKE. They are not final experiment settings. The fold 0 test
+period was not evaluated or used for selection.
+
+---
+
+## Decision 020 — Reward-scale smoke candidates
+
+Date: 2026-08-15
+
+Status: PROVISIONAL
+
+On the fold 0 training block, 34 reasonable portfolios (Equal Weight, the
+configured static allocation and 32 seeded Dirichlet portfolios with
+concentration 2) produced a median CVaR of 0.01391 and median absolute daily
+net return of 0.00440. Their ratio was 3.16. Consequently, lambda 0.5 would
+produce a typical penalty about 1.58 times the typical absolute daily return.
+It is not accepted as a neutral/default value for this smoke phase.
+
+The bounded validation candidates are 0.079, 0.16 and 0.32, targeting penalty
+magnitudes of approximately 25%, 50% and 100% of median absolute daily return.
+
+Rationale: candidate scale is derived from training data rather than inherited
+unchanged from configuration.
+
+Implications: these are smoke candidates only. No lambda is final, and no test
+data may be inspected to choose among them.
+
+---
+
 ## Pending
 
 - [ ] Lambda values and validation procedure.
