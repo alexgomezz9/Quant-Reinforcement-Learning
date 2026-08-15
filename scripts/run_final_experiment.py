@@ -810,7 +810,7 @@ def _validate_final_config(final: dict[str, Any]) -> None:
     actual_variants = [(v["name"], v["reward_mode"], float(v["cvar_lambda"])) for v in final["variants"]]
     if final["seeds"] != expected_seeds or actual_variants != expected_variants:
         raise RuntimeError("final seeds or variants differ from the approved protocol")
-    if final["total_timesteps"] != 20480 or final["policy_net_arch"] != [64, 64]:
+    if final["total_timesteps"] != 40960 or final["policy_net_arch"] != [64, 64]:
         raise RuntimeError("final PPO budget or architecture differs from approval")
     if final["observation_normalization"] or final["reward_normalization"]:
         raise RuntimeError("normalisation is forbidden in the definitive experiment")
