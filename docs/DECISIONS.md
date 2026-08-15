@@ -416,9 +416,78 @@ data may be inspected to choose among them.
 
 ## Pending
 
-- [ ] Lambda values and validation procedure.
-- [ ] PPO hyperparameters.
-- [ ] Final additional benchmark set.
-- [ ] Final experiment matrix.
+## Decision 021 — Frozen definitive PPO OOS protocol
+
+Date: 2026-08-15
+
+Status: FINAL
+
+Before any test-period evaluation, the definitive experiment is frozen as 12
+rolling walk-forward folds, three independently trained seeds (20, 7 and
+2020), and three predefined PPO conditions: baseline with lambda 0,
+risk-aware primary with lambda 0.079, and risk-aware sensitivity with lambda
+0.16. This produces exactly 108 independent trainings. Neither lambda 0.32
+nor the legacy provisional lambda 0.5 participates in the definitive OOS
+matrix.
+
+Every run uses Stable-Baselines3 `MlpPolicy`, hidden layers [64, 64], learning
+rate 0.0003, rollout length 256, batch size 64, five epochs, gamma 0.99, GAE
+lambda 0.95, clip range 0.2, entropy coefficient 0, value coefficient 0.5,
+maximum gradient norm 0.5 and 20,480 timesteps. Actions retain the fixed
+softmax logit scale 5.0 and transaction costs remain 5 bps. No observation or
+reward normalisation is introduced. Each fold starts from newly initialised
+weights; models are never warm-started from another fold.
+
+Validation is recorded only as a diagnostic. Test is evaluated once with the
+deterministic policy and cannot participate in selection or subsequent
+hyperparameter changes. All three seeds are reported; no best seed is chosen.
+The immutable experiment manifest is written before the runner loads test
+returns and records the exact configuration, fold boundaries, data checksum
+and implementation checksums.
+
+Rationale: the smoke experiment demonstrated numerical stability without
+normalisation. Lambda 0.079 and 0.16 were fixed from training-only scale
+analysis, where their typical penalties represented approximately 25% and
+50% of the typical absolute daily return. Freezing the complete matrix before
+test prevents retrospective tuning and seed selection.
+
+Implications: test results may be used only for final OOS reporting. Poor
+performance in a fold is not grounds for changing architecture or parameters.
+Any genuine implementation bug must be documented and every affected
+condition rerun consistently.
+
+---
+
+## Decision 022 — Definitive benchmark and OOS aggregation protocol
+
+Date: 2026-08-15
+
+Status: FINAL
+
+Each fold test is compared with daily Equal Weight, initially Equal Weight Buy
+& Hold, and the configured daily Static Allocation over exactly the same
+scored dates and with the shared accounting kernel. Benchmarks are
+deterministic and have no artificial seed dimension.
+
+PPO metrics are retained per fold and seed, summarised per fold across the
+three seeds, and globally across the 12 fold-level seed means. In addition,
+the 12 chronological non-overlapping test return blocks are concatenated per
+PPO seed and variant for reporting. Models, environment state and within-fold
+wealth restart between folds; only realised OOS return series are concatenated
+and recompounded for the reporting trajectory. Benchmarks follow the same
+independent-fold convention.
+
+Rationale: this preserves the experimental independence of each rolling fold
+while providing a continuous chronological view of all non-overlapping OOS
+observations.
+
+Implications: fold summaries and concatenated-series metrics answer different
+questions and must be labelled separately. Concatenation must not be described
+as continued training or persistent portfolio state.
+
+---
+
+## Pending
+
 - [ ] Unconfirmed UAX formatting discrepancies recorded in
   `docs/UNIVERSITY_REQUIREMENTS.md`.

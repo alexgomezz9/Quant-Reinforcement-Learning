@@ -18,6 +18,7 @@ data/processed/
 outputs/figures/
 outputs/reports/
 outputs/smoke/
+outputs/experiments/
 
 # ── MLflow tracking ─────────────────────────────────────────────────
 mlruns/

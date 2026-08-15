@@ -83,7 +83,16 @@ python scripts/run_ppo_smoke.py --fold 0 --reward-mode baseline \
 # 9. Aggregate completed baseline/risk-aware smoke artifacts
 python scripts/summarize_ppo_smoke.py --fold 0 --seed 42 --timesteps 4096 \
   --lambdas 0.079 0.16 0.32
+
+# 10. Freeze the definitive protocol before any OOS test evaluation
+python scripts/run_final_experiment.py --freeze-manifest
+
+# 11. Execute/resume the 108 definitive trainings and build OOS artifacts
+python scripts/run_final_experiment.py --run --jobs 3
 ```
+
+The definitive tables and figures are written under
+`outputs/experiments/final/`, separately from development smoke artifacts.
 
 ## Configuration
 
@@ -111,7 +120,7 @@ ruff check src/ scripts/ tests/
 - [x] PR3: Benchmark strategies
 - [x] PR4: Walk-forward evaluation framework
 - [x] PR5: RL environment (Gymnasium MDP)
-- [ ] PR6: PPO agent
+- [x] PR6: PPO agent
 - [ ] PR7: SAC agent + comparison
 - [ ] PR8: Sensitivity & robustness analysis
 - [ ] PR9: Final polish & documentation

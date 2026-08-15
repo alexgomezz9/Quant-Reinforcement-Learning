@@ -10,6 +10,7 @@ from portfolio_rl.metrics import (
     cvar_historical,
     max_drawdown,
     sharpe_ratio,
+    sortino_ratio,
     var_historical,
 )
 
@@ -40,6 +41,7 @@ def benchmark_metrics(
         "annualised_return": annualised_return(returns, returns_type="simple"),
         "annualised_volatility": annualised_volatility(returns),
         "sharpe_ratio_rf0": sharpe_ratio(returns),
+        "sortino_ratio_rf0": sortino_ratio(returns),
         "max_drawdown": max_drawdown(returns, returns_type="simple"),
         "var_loss": var_historical(returns, alpha=alpha),
         "cvar_loss_top_k": cvar_historical(returns, alpha=alpha),

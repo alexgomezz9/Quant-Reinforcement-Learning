@@ -219,6 +219,15 @@ fold/reward/lambda/seed/timestep parameters, deterministic validation and
 auditable trajectory exports. Current one-fold runs are labelled SMOKE and are
 not final experiments. Test blocks remain unavailable for parameter selection.
 
+The definitive OOS protocol is frozen before test access. It contains 12
+walk-forward folds, seeds 20, 7 and 2020, and three independently trained
+conditions: PPO baseline (lambda 0), PPO+CVaR primary (lambda 0.079) and
+PPO+CVaR sensitivity (lambda 0.16). Every training uses 20,480 timesteps and
+the fixed 64x64 architecture and PPO settings recorded in Decision 021. There
+is no observation/reward normalisation, warm-start between folds or best-seed
+selection. Validation is diagnostic only and test evaluation is deterministic.
+The complete matrix therefore contains 108 independent trainings.
+
 ---
 
 ## 12) Implementation Principles (Coding Rules)
