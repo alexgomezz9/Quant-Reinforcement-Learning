@@ -1,0 +1,24 @@
+% Generated: 2026-08-15T19:11:58.107539+00:00
+% Sources: fold_summary.csv for V1--V4
+% Aggregation: paired fold differences after seed averaging
+\begin{table}[htbp]
+\centering
+\small
+\caption{Consistencia por fold frente al baseline PPO}
+\label{tab:fold-consistency}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrr}
+\toprule
+Exp. & Reward & $\Delta$CVaR (pp) & $\Delta$CVaR rel. (\%) & Folds CVaR menor & $\Delta$MDD (pp) & Folds MDD mejor \\ \midrule
+V1 & CVaR 0,079 & -0.47 & -33.1 & 11/12 & +2.60 & 11/12 \\
+V1 & CVaR 0,16 & -0.69 & -48.6 & 11/12 & +3.93 & 10/12 \\
+V2 & CVaR 0,079 & -0.61 & -42.1 & 12/12 & +3.09 & 10/12 \\
+V2 & CVaR 0,16 & -0.87 & -60.6 & 12/12 & +4.94 & 12/12 \\
+V3 & CVaR 0,079 & -0.62 & -38.7 & 12/12 & +2.81 & 10/12 \\
+V3 & CVaR 0,16 & -0.98 & -61.5 & 12/12 & +5.28 & 12/12 \\
+V4 & CVaR 0,079 & -0.58 & -37.0 & 12/12 & +3.10 & 11/12 \\
+V4 & CVaR 0,16 & -0.86 & -54.7 & 12/12 & +4.74 & 12/12 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

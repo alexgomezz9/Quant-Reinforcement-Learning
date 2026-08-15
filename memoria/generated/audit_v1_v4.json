@@ -1,0 +1,400 @@
+{
+  "benchmark_fold_file_sha256_by_experiment": {
+    "V1": "5299c64d1d6aae7d66e654f36b1e82b46e0fbdbc18aef2c5c7175cea5e7e9ee2",
+    "V2": "5299c64d1d6aae7d66e654f36b1e82b46e0fbdbc18aef2c5c7175cea5e7e9ee2",
+    "V3": "5299c64d1d6aae7d66e654f36b1e82b46e0fbdbc18aef2c5c7175cea5e7e9ee2",
+    "V4": "5299c64d1d6aae7d66e654f36b1e82b46e0fbdbc18aef2c5c7175cea5e7e9ee2"
+  },
+  "benchmark_fold_files_identical": true,
+  "experiments": {
+    "V1": {
+      "complete_run_summaries": 108,
+      "current_implementation_mismatches": [
+        {
+          "current_sha256": "eb19248184eadf54cab88e8c7abe34f50cdc4e156622dc30e8bf0256ed937d05",
+          "expected_sha256": "4eb43726e276e334ab6c5f048cb2bfe6a2dfc267453631af87c8da5094807bde",
+          "path": "configs/default.yaml"
+        },
+        {
+          "current_sha256": "ae72eeefcd80e91ebd5402c2e1a50e007937ea3aa628cc910ae2ba4cb3ae3133",
+          "expected_sha256": "5f51033d91de4c55990f199d7c4323591e2190c847268d4e345f450dfb25c7a5",
+          "path": "scripts/run_final_experiment.py"
+        }
+      ],
+      "data_sha256_valid": true,
+      "historical_snapshot_recovery": {
+        "commit": "ed7a4e3",
+        "note": "This later commit contains configs/default.yaml and scripts/run_final_experiment.py whose hashes exactly match V1.",
+        "recovered_sha256": {
+          "configs/default.yaml": "4eb43726e276e334ab6c5f048cb2bfe6a2dfc267453631af87c8da5094807bde",
+          "scripts/run_final_experiment.py": "5f51033d91de4c55990f199d7c4323591e2190c847268d4e345f450dfb25c7a5"
+        }
+      },
+      "manifest_file_sha256": "c8f7c75faa7e548c8c21adb17ee8e7d975da90dae1215c9a683a7c8628bbed6c",
+      "manifest_self_digest_valid": true,
+      "manifest_sha256": "142f7c4ae72f50f6c5816045390e4dc913cd571cce7a9ad5287cc9a0e28f5ecd",
+      "protocol": {
+        "action_logit_scale": 5.0,
+        "batch_size": 64,
+        "benchmark_names": [
+          "equal_weight_daily",
+          "buy_and_hold_equal_weight",
+          "static_allocation_daily"
+        ],
+        "clip_range": 0.2,
+        "cross_fold_initialization": "independent_new_model",
+        "cvar_alpha": 0.05,
+        "cvar_window": 60,
+        "device": "cpu",
+        "ent_coef": 0.0,
+        "gae_lambda": 0.95,
+        "gamma": 0.99,
+        "label": "FINAL_OOS_FROZEN_BEFORE_TEST",
+        "learning_rate": 0.0003,
+        "max_grad_norm": 0.5,
+        "n_epochs": 5,
+        "n_steps": 256,
+        "observation_normalization": false,
+        "policy": "MlpPolicy",
+        "policy_net_arch": [
+          64,
+          64
+        ],
+        "reward_normalization": false,
+        "seeds": [
+          20,
+          7,
+          2020
+        ],
+        "static_weights": {
+          "DBC": 0.05,
+          "EFA": 0.05,
+          "GLD": 0.1,
+          "IEF": 0.15,
+          "SHV": 0.2,
+          "SPY": 0.25,
+          "TLT": 0.15,
+          "VNQ": 0.05
+        },
+        "test_policy": "deterministic_once_no_selection",
+        "total_timesteps": 20480,
+        "transaction_cost_bps": 5,
+        "validation_role": "diagnostic_only_no_selection",
+        "variants": [
+          {
+            "cvar_lambda": 0.0,
+            "name": "ppo_baseline",
+            "reward_mode": "baseline"
+          },
+          {
+            "cvar_lambda": 0.079,
+            "name": "ppo_cvar_0p079",
+            "reward_mode": "risk_aware"
+          },
+          {
+            "cvar_lambda": 0.16,
+            "name": "ppo_cvar_0p16",
+            "reward_mode": "risk_aware"
+          }
+        ],
+        "vf_coef": 0.5,
+        "walk_forward": {
+          "slide_years": 1,
+          "test_years": 1,
+          "train_years": 5,
+          "validation_years": 1
+        },
+        "warmup_sessions": 60
+      },
+      "root": "outputs/experiments/final_v1_frozen",
+      "saved_models": 108,
+      "trainable_parameters": 14161,
+      "unique_fold_variant_seed_keys": 108
+    },
+    "V2": {
+      "complete_run_summaries": 108,
+      "current_implementation_mismatches": [],
+      "data_sha256_valid": true,
+      "manifest_file_sha256": "9c7cacd940096575dd75dc9b29e4531ef2dd2366e40225703b0a235e2b83a612",
+      "manifest_self_digest_valid": true,
+      "manifest_sha256": "32573252f2b609757197c96547d05705e40f7ecd0b3d2d7f35701682663edeb0",
+      "protocol": {
+        "action_logit_scale": 3.0,
+        "batch_size": 64,
+        "benchmark_names": [
+          "equal_weight_daily",
+          "buy_and_hold_equal_weight",
+          "static_allocation_daily"
+        ],
+        "clip_range": 0.2,
+        "cross_fold_initialization": "independent_new_model",
+        "cvar_alpha": 0.05,
+        "cvar_window": 60,
+        "device": "cpu",
+        "ent_coef": 0.0,
+        "gae_lambda": 0.95,
+        "gamma": 0.99,
+        "label": "FINAL_OOS_FROZEN_BEFORE_TEST",
+        "learning_rate": 0.0003,
+        "max_grad_norm": 0.5,
+        "n_epochs": 5,
+        "n_steps": 256,
+        "observation_normalization": false,
+        "policy": "MlpPolicy",
+        "policy_net_arch": [
+          64,
+          64
+        ],
+        "reward_normalization": false,
+        "seeds": [
+          20,
+          7,
+          2020
+        ],
+        "static_weights": {
+          "DBC": 0.05,
+          "EFA": 0.05,
+          "GLD": 0.1,
+          "IEF": 0.15,
+          "SHV": 0.2,
+          "SPY": 0.25,
+          "TLT": 0.15,
+          "VNQ": 0.05
+        },
+        "test_policy": "deterministic_once_no_selection",
+        "total_timesteps": 40960,
+        "transaction_cost_bps": 5,
+        "validation_role": "diagnostic_only_no_selection",
+        "variants": [
+          {
+            "cvar_lambda": 0.0,
+            "name": "ppo_baseline",
+            "reward_mode": "baseline"
+          },
+          {
+            "cvar_lambda": 0.079,
+            "name": "ppo_cvar_0p079",
+            "reward_mode": "risk_aware"
+          },
+          {
+            "cvar_lambda": 0.16,
+            "name": "ppo_cvar_0p16",
+            "reward_mode": "risk_aware"
+          }
+        ],
+        "vf_coef": 0.5,
+        "walk_forward": {
+          "slide_years": 1,
+          "test_years": 1,
+          "train_years": 5,
+          "validation_years": 1
+        },
+        "warmup_sessions": 60
+      },
+      "root": "outputs/experiments/final",
+      "saved_models": 108,
+      "trainable_parameters": 14161,
+      "unique_fold_variant_seed_keys": 108
+    },
+    "V3": {
+      "complete_run_summaries": 108,
+      "current_implementation_mismatches": [],
+      "data_sha256_valid": true,
+      "manifest_file_sha256": "c104891801252a4f0e43bf9d76ab8a30c2cb0a71782928db94b678a139d12beb",
+      "manifest_self_digest_valid": true,
+      "manifest_sha256": "f202d50a37ec20bf32823c46871bc4662094dda0872036d75324112c87af4e48",
+      "protocol": {
+        "action_logit_scale": 5.0,
+        "analysis_role": "post_hoc_architecture_sensitivity_not_model_selection",
+        "batch_size": 64,
+        "benchmark_names": [
+          "equal_weight_daily",
+          "buy_and_hold_equal_weight",
+          "static_allocation_daily"
+        ],
+        "clip_range": 0.2,
+        "cross_fold_initialization": "independent_new_model",
+        "cvar_alpha": 0.05,
+        "cvar_window": 60,
+        "device": "cpu",
+        "ent_coef": 0.0,
+        "experiment_condition": "V3",
+        "gae_lambda": 0.95,
+        "gamma": 0.99,
+        "label": "ARCHITECTURE_SENSITIVITY_V3",
+        "learning_rate": 0.0003,
+        "max_grad_norm": 0.5,
+        "n_epochs": 5,
+        "n_steps": 256,
+        "observation_normalization": false,
+        "policy": "MlpPolicy",
+        "policy_net_arch": [
+          128,
+          128
+        ],
+        "reward_normalization": false,
+        "seeds": [
+          20,
+          7,
+          2020
+        ],
+        "static_weights": {
+          "DBC": 0.05,
+          "EFA": 0.05,
+          "GLD": 0.1,
+          "IEF": 0.15,
+          "SHV": 0.2,
+          "SPY": 0.25,
+          "TLT": 0.15,
+          "VNQ": 0.05
+        },
+        "test_policy": "deterministic_once_no_selection",
+        "total_timesteps": 20480,
+        "transaction_cost_bps": 5,
+        "validation_role": "diagnostic_only_no_selection",
+        "variants": [
+          {
+            "cvar_lambda": 0.0,
+            "name": "ppo_baseline",
+            "reward_mode": "baseline"
+          },
+          {
+            "cvar_lambda": 0.079,
+            "name": "ppo_cvar_0p079",
+            "reward_mode": "risk_aware"
+          },
+          {
+            "cvar_lambda": 0.16,
+            "name": "ppo_cvar_0p16",
+            "reward_mode": "risk_aware"
+          }
+        ],
+        "vf_coef": 0.5,
+        "walk_forward": {
+          "slide_years": 1,
+          "test_years": 1,
+          "train_years": 5,
+          "validation_years": 1
+        },
+        "warmup_sessions": 60
+      },
+      "root": "outputs/experiments/architecture_v3_128x128",
+      "saved_models": 108,
+      "trainable_parameters": 44689,
+      "unique_fold_variant_seed_keys": 108
+    },
+    "V4": {
+      "complete_run_summaries": 108,
+      "current_implementation_mismatches": [],
+      "data_sha256_valid": true,
+      "manifest_file_sha256": "fc63fe4fcacb9d271a9dca336db662f01e7224fa02669f373bf3a27dc9f85bdd",
+      "manifest_self_digest_valid": true,
+      "manifest_sha256": "274ca351e77e005acdc08b38b60f74bd8708472c6b6ac369f3a1f10d28635588",
+      "protocol": {
+        "action_logit_scale": 3.0,
+        "analysis_role": "post_hoc_architecture_sensitivity_not_model_selection",
+        "batch_size": 64,
+        "benchmark_names": [
+          "equal_weight_daily",
+          "buy_and_hold_equal_weight",
+          "static_allocation_daily"
+        ],
+        "clip_range": 0.2,
+        "cross_fold_initialization": "independent_new_model",
+        "cvar_alpha": 0.05,
+        "cvar_window": 60,
+        "device": "cpu",
+        "ent_coef": 0.0,
+        "experiment_condition": "V4",
+        "gae_lambda": 0.95,
+        "gamma": 0.99,
+        "label": "ARCHITECTURE_SENSITIVITY_V4",
+        "learning_rate": 0.0003,
+        "max_grad_norm": 0.5,
+        "n_epochs": 5,
+        "n_steps": 256,
+        "observation_normalization": false,
+        "policy": "MlpPolicy",
+        "policy_net_arch": [
+          128,
+          128
+        ],
+        "reward_normalization": false,
+        "seeds": [
+          20,
+          7,
+          2020
+        ],
+        "static_weights": {
+          "DBC": 0.05,
+          "EFA": 0.05,
+          "GLD": 0.1,
+          "IEF": 0.15,
+          "SHV": 0.2,
+          "SPY": 0.25,
+          "TLT": 0.15,
+          "VNQ": 0.05
+        },
+        "test_policy": "deterministic_once_no_selection",
+        "total_timesteps": 40960,
+        "transaction_cost_bps": 5,
+        "validation_role": "diagnostic_only_no_selection",
+        "variants": [
+          {
+            "cvar_lambda": 0.0,
+            "name": "ppo_baseline",
+            "reward_mode": "baseline"
+          },
+          {
+            "cvar_lambda": 0.079,
+            "name": "ppo_cvar_0p079",
+            "reward_mode": "risk_aware"
+          },
+          {
+            "cvar_lambda": 0.16,
+            "name": "ppo_cvar_0p16",
+            "reward_mode": "risk_aware"
+          }
+        ],
+        "vf_coef": 0.5,
+        "walk_forward": {
+          "slide_years": 1,
+          "test_years": 1,
+          "train_years": 5,
+          "validation_years": 1
+        },
+        "warmup_sessions": 60
+      },
+      "root": "outputs/experiments/architecture_v4_128x128",
+      "saved_models": 108,
+      "trainable_parameters": 44689,
+      "unique_fold_variant_seed_keys": 108
+    }
+  },
+  "features": {
+    "cumulative_return_type": "log",
+    "cumulative_return_windows": [
+      20,
+      60
+    ],
+    "lookback_window": 60,
+    "realized_vol_window": 20
+  },
+  "folds_identical_across_experiments": true,
+  "generated_at_utc": "2026-08-15T19:11:58.107539+00:00",
+  "primary_transaction_cost_bps": 5,
+  "processed_data_artifacts": {
+    "manifest_sha256": "8cbedc8909e5d586559f5bc8054ef7c7344da6d5ed1984939e49da32d4c71cda",
+    "price_observations": 4773,
+    "prices_sha256": "ee050f2f4591f507dfb20110706ca5d2da85304ceae4453e1687170bf8a297c0",
+    "return_observations": 4772,
+    "simple_returns_sha256": "69c2511c5e9c9c76c1531287b4e7cb83b85bf496d77e17f04b81309c425abfdb"
+  },
+  "risk": {
+    "cvar_alpha": 0.05,
+    "cvar_window": 60
+  },
+  "status": "PASS_WITH_DOCUMENTED_V1_CURRENT_FILE_MISMATCH",
+  "total_complete_run_summaries": 432,
+  "total_models": 432
+}

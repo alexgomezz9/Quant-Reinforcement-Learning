@@ -31,7 +31,8 @@ This TFM studies whether Reinforcement Learning (RL) can learn dynamic portfolio
 - Does RL improve downside protection (CVaR / max drawdown) without sacrificing too much return?
 - How stable are learned policies under regime changes?
 - How does explicit CVaR control shift allocations and turnover?
-- How do results change when transaction costs increase (5 bps vs 10 bps)?
+- A 5 bps versus 10 bps sensitivity was an initial research question, but the
+  closed experiment matrix evaluates only the primary 5 bps setting.
 
 ---
 
@@ -110,8 +111,9 @@ or additional technical indicator in the implemented environment.
 
 ### Action
 The continuous Gymnasium action space is `Box(-1, 1, shape=(8,))`. The action
-is multiplied by 5.0 and transformed with a numerically stable softmax. The
-result is deterministic, long-only, fully invested and sums to one.
+is multiplied by the experiment's frozen logit scale and transformed with a
+numerically stable softmax. V1/V3 use 5.0 and V2/V4 use 3.0. The result is
+deterministic, long-only, fully invested and sums to one.
 
 ### Transition
 At each step:
@@ -137,7 +139,10 @@ already observable at t:
 
 The realized return from t to t+1 must not enter `CVaR_t(w_t)`.
 
-**Normalization note:** `net_return_t` is O(1e-3) daily, while `CVaR_hat` depends on the window and may have a different scale. Care must be taken to normalize or scale λ so that neither term dominates training. This will be addressed during reward tuning in the RL phase.
+**Reward-scale note:** `net_return_t` is O(1e-3) daily, while `CVaR_hat`
+depends on the window and may have a different scale. Lambda was therefore
+calibrated with a training-only scale analysis. The final experiments use
+lambda 0.079 and 0.16 and introduce no observation or reward normalisation.
 
 ---
 
@@ -219,14 +224,17 @@ fold/reward/lambda/seed/timestep parameters, deterministic validation and
 auditable trajectory exports. Current one-fold runs are labelled SMOKE and are
 not final experiments. Test blocks remain unavailable for parameter selection.
 
-The definitive OOS protocol is frozen before test access. It contains 12
-walk-forward folds, seeds 20, 7 and 2020, and three independently trained
-conditions: PPO baseline (lambda 0), PPO+CVaR primary (lambda 0.079) and
-PPO+CVaR sensitivity (lambda 0.16). Every training uses 20,480 timesteps and
-the fixed 64x64 architecture and PPO settings recorded in Decision 021. There
-is no observation/reward normalisation, warm-start between folds or best-seed
-selection. Validation is diagnostic only and test evaluation is deterministic.
-The complete matrix therefore contains 108 independent trainings.
+The experimental phase is closed with four complete OOS conditions. Each uses
+12 walk-forward folds, seeds 20, 7 and 2020, and three independently trained
+reward variants: PPO baseline (lambda 0), PPO+CVaR primary (lambda 0.079) and
+PPO+CVaR sensitivity (lambda 0.16). V1 uses 64x64, scale 5.0 and 20,480
+timesteps; V2 uses 64x64, scale 3.0 and 40,960; V3 uses 128x128, scale 5.0 and
+20,480; V4 uses 128x128, scale 3.0 and 40,960. V1 is principal and V2--V4 are
+post-hoc sensitivities. There is no observation/reward normalisation,
+cross-fold warm-start or best-seed selection. Validation is diagnostic only
+and test evaluation is deterministic. Each condition contains 108 independent
+trainings, for 432 total. See Decisions 021--025 and
+`docs/THESIS_EVIDENCE.md`.
 
 ---
 

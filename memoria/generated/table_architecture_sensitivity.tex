@@ -1,0 +1,22 @@
+% Generated: 2026-08-15T19:11:58.107539+00:00
+% Sources: comparison_v1_v2_v3_v4/architecture_effects.csv
+% Aggregation: right experiment minus left experiment on concatenated seed means
+\begin{table}[htbp]
+\centering
+\small
+\caption{Sensibilidad a la capacidad de la red}
+\label{tab:architecture}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrr}
+\toprule
+Contraste & Reward & $\Delta$Ret. (pp) & $\Delta$Sharpe & $\Delta$MDD (pp) & $\Delta$CVaR (pp) & $\Delta$Turnover \\ \midrule
+V4$-$V2 & Baseline & -0.17 & -0.06 & -6.04 & +0.18 & +95.61 \\ 
+V4$-$V2 & CVaR 0,079 & -0.50 & -0.14 & -0.52 & +0.18 & +151.72 \\ 
+V4$-$V2 & CVaR 0,16 & +0.21 & -0.04 & +2.09 & +0.13 & +32.83 \\ 
+V3$-$V1 & Baseline & +1.47 & +0.02 & -4.09 & +0.25 & +97.55 \\ 
+V3$-$V1 & CVaR 0,079 & -0.45 & -0.13 & -1.45 & -0.01 & +107.96 \\ 
+V3$-$V1 & CVaR 0,16 & -0.53 & -0.03 & +5.86 & -0.17 & +101.33 \\ 
+\bottomrule
+\end{tabular}
+}
+\end{table}

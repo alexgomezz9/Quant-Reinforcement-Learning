@@ -547,5 +547,43 @@ does not constitute tuning, result selection or a new experiment.
 
 ---
 
+## Decision 025 — Experimental closure and thesis evidence package
+
+Date: 2026-08-15
+
+Status: FINAL
+
+The experimental phase closes with V1, V2, V3 and V4: 108 independently
+trained models per condition and 432 in total. No V5, additional training,
+partial 2025 test, retrospective seed/fold/configuration selection or
+hyperparameter change is permitted. V1 remains the principal experiment;
+V2--V4 remain post-hoc sensitivity conditions and are not replacements chosen
+from test performance.
+
+A reporting-only generator, `scripts/build_thesis_evidence.py`, audits the
+frozen manifests and 108-run matrices and creates derived tables, selected
+figure copies and full file provenance under `memoria/generated/`. It never
+trains a model or writes below `outputs/`. `docs/THESIS_EVIDENCE.md` is the
+factual source for methodology/results and `docs/THESIS_RESULTS_INDEX.md` maps
+the underlying artefacts. Fold-based summaries and concatenated-OOS metrics
+remain explicitly separate.
+
+The audit records one provenance peculiarity: V1's manifest hashes for
+`configs/default.yaml` and `scripts/run_final_experiment.py` differ from the
+current working-tree versions after later reporting work. The exact historical
+bytes are recoverable from commit `ed7a4e3` and match the V1 manifest hashes.
+No V1 model, trajectory, metric or figure is changed.
+
+Rationale: closing the matrix prevents test-driven iteration, while a hashed,
+regenerable reporting layer avoids transcription and aggregation errors in the
+thesis.
+
+Implications: future thesis writing must cite the aggregation type and use only
+the frozen evidence package or its recorded sources. New experiments require
+an explicit reopening decision; they are not part of the present TFM result
+set.
+
+---
+
 - [ ] Unconfirmed UAX formatting discrepancies recorded in
   `docs/UNIVERSITY_REQUIREMENTS.md`.
