@@ -69,9 +69,9 @@ rl:
   # CVaR_t uses only the K returns known when target weights w_t are selected.
   reward: "net_return_minus_cvar"  # r_net(t+1) - lambda * positive_loss_CVaR_t
   cvar_lambda: 0.5                 # legacy provisional; not selected as final
-  action_logit_scale: 5.0          # [-1,1] action scaled before stable softmax
+  action_logit_scale: 3.0          # [-1,1] action scaled before stable softmax
   algorithms: ["PPO"]
-  seed: 42
+  seed: 20
   ppo_smoke:
     total_timesteps: 4096
     learning_rate: 0.0003
@@ -88,7 +88,7 @@ rl:
     device: "cpu"
   ppo_final:
     label: "FINAL_OOS_FROZEN"
-    total_timesteps: 20480
+    total_timesteps: 40960
     seeds: [20, 7, 2020]
     variants:
       - name: "ppo_baseline"
