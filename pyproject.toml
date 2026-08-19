@@ -12,7 +12,7 @@ requires-python = ">=3.12"
 license = {text = "MIT"}
 authors = [{name = "Alejandro Gomez Ruiz"}]
 
-# Dependencies: only what we need NOW (PR0-PR3). RL deps added later.
+# Dependencies used by the data, metrics and benchmark phases.
 dependencies = [
     "numpy>=1.26",
     "pandas>=2.1",
@@ -20,10 +20,9 @@ dependencies = [
     "yfinance>=0.2.36",       # market data download
     "matplotlib>=3.8",        # plotting
     "pyyaml>=6.0",            # config files
-    "mlflow>=2.10",           # experiment tracking
 ]
 
-# Optional groups — install with: pip install -e ".[dev]" or ".[rl]"
+# Optional groups — install only the phase-specific dependencies required.
 [project.optional-dependencies]
 dev = [
     "pytest>=7.4",
@@ -32,10 +31,16 @@ dev = [
     "ruff>=0.2",
     "pre-commit>=3.6",
 ]
+environment = [
+    "gymnasium>=1.0,<2",
+]
 rl = [
-    "gymnasium>=0.29",
-    "stable-baselines3>=2.2",
-    "torch>=2.1",
+    "gymnasium>=1.0,<2",
+    "stable-baselines3>=2.9,<3",
+    "torch>=2.8,<3",
+]
+tracking = [
+    "mlflow>=2.10",           # optional experiment tracking
 ]
 
 # ── Tool configuration ──────────────────────────────────────────────
@@ -65,4 +70,7 @@ ignore = ["E501"]  # line length handled by black
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-v --tb=short"
+addopts = "-v --tb=short -m 'not integration'"
+markers = [
+    "integration: requires locally downloaded market-data artifacts",
+]

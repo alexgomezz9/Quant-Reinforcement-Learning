@@ -1,103 +1,124 @@
-# Risk-Aware RL Portfolio Optimization (CVaR)
+# Risk-Aware Portfolio Reinforcement Learning
 
-> **Master Thesis (TFM)** — MSc in Artificial Intelligence
-> Author: Alejandro Gomez Ruiz
+Research prototype for dynamic multi-asset portfolio allocation with
+reinforcement learning and explicit tail-risk control through Conditional
+Value at Risk (CVaR).
 
-Dynamic multi-asset portfolio allocation using Reinforcement Learning with explicit tail-risk control via Conditional Value-at-Risk (CVaR).
+The project implements a causal daily portfolio environment, classical
+benchmarks and PPO policies evaluated with chronological walk-forward splits.
+It is intended as a reproducible technical portfolio project, not as financial
+advice.
 
-## Objective
+## What is included
 
-Study whether RL agents (PPO, SAC) can learn allocation policies that improve downside protection — measured by CVaR and maximum drawdown — compared to classical benchmarks, under strict out-of-sample evaluation with transaction costs.
+- Eight liquid ETFs spanning equities, bonds, gold, real estate, commodities
+  and a short-duration Treasury proxy.
+- Causal market features and portfolio-state observations.
+- Long-only, fully invested allocations generated with a stable softmax.
+- Weight drift, turnover and configurable transaction costs.
+- Equal Weight, Buy & Hold and Static Allocation benchmarks.
+- Baseline PPO reward and PPO rewards with an explicit CVaR penalty.
+- Calendar-based train, validation and out-of-sample test folds.
+- Reproducible seeds, experiment manifests and deterministic evaluation.
+- Unit and integration tests for the financial calculations and RL environment.
 
-## Key Features
+## Repository structure
 
-- **8-asset universe**: SPY, EFA, TLT, IEF, GLD, VNQ, DBC, SHV (cash proxy)
-- **CVaR-penalized reward**: explicit tail-risk control in the RL objective
-- **Walk-forward validation**: no lookahead bias, strict OOS evaluation
-- **Transaction costs**: included in all strategies (5–10 bps)
-- **Classical benchmarks**: Equal-Weight, Buy & Hold, Static allocation
-- **MLflow tracking**: full experiment reproducibility
-
-## Project Structure
-
-```
-├── configs/              # YAML configuration (parameters, tickers, etc.)
-├── data/
-│   ├── raw/              # Per-ticker OHLCV parquet files
-│   └── processed/        # Aligned price matrix
-├── docs/                 # Project specification
-├── outputs/
-│   ├── figures/          # Equity curves, plots
-│   └── reports/          # Metrics tables (CSV)
-├── scripts/              # Runnable CLI scripts
-├── src/portfolio_rl/     # Installable Python package
-│   ├── data/             # Download & processing
-│   ├── metrics/          # Returns, Sharpe, CVaR, drawdown
-│   ├── benchmarks/       # Classical strategies
-│   ├── env/              # Gymnasium RL environment
-│   ├── agents/           # PPO, SAC wrappers
-│   └── evaluation/       # Walk-forward, reporting
-└── tests/                # Unit & integration tests
+```text
+configs/              YAML configuration
+scripts/              Data, benchmark and experiment entry points
+src/portfolio_rl/     Installable Python package
+  agents/             PPO construction and validation
+  benchmarks/         Deterministic portfolio strategies
+  data/               Download and price processing
+  env/                Gymnasium portfolio environment
+  evaluation/         Walk-forward splits, diagnostics and reporting
+  metrics/            Return and risk metrics
+tests/                Unit and integration tests
 ```
 
-## Quick Start
+Market data, model outputs and private academic documents are intentionally not
+stored in the repository. They can be regenerated locally with the supplied
+scripts.
+
+## Installation
+
+Python 3.12 or later is required.
 
 ```bash
-# 1. Clone and set up environment
-git clone https://github.com/<your-user>/tfm.git
-cd tfm
+git clone https://github.com/alexgomezz9/Quant-Reinforcement-Learning.git
+cd Quant-Reinforcement-Learning
+
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
-
-# 2. Install pre-commit hooks
-pre-commit install
-
-# 3. Download market data
-python scripts/download_data.py
-
-# 4. Build processed prices
-python scripts/build_processed_prices.py
-
-# 5. Run benchmarks
-python scripts/run_benchmarks.py
+python -m pip install --upgrade pip
+pip install -e ".[dev,rl]"
 ```
 
-## Configuration
+## Quick start
 
-All parameters are centralized in [`configs/default.yaml`](configs/default.yaml):
-tickers, date range, CVaR levels, transaction costs, walk-forward splits, etc.
-
-## Development
+Download and align the adjusted daily prices:
 
 ```bash
-# Run tests
-pytest
-
-# Format code
-black src/ scripts/ tests/
-
-# Lint
-ruff check src/ scripts/ tests/
+python scripts/download_data.py
+python scripts/build_processed_prices.py
 ```
 
-## Roadmap
+Run the deterministic benchmarks and inspect the walk-forward folds:
 
-- [x] PR0: Project scaffolding & configuration
-- [ ] PR1: Data pipeline (download + processing)
-- [ ] PR2: Financial metrics (Sharpe, CVaR, drawdown)
-- [ ] PR3: Benchmark strategies
-- [ ] PR4: Walk-forward evaluation framework
-- [ ] PR5: RL environment (Gymnasium MDP)
-- [ ] PR6: PPO agent
-- [ ] PR7: SAC agent + comparison
-- [ ] PR8: Sensitivity & robustness analysis
-- [ ] PR9: Final polish & documentation
+```bash
+python scripts/run_benchmarks.py
+python scripts/show_walk_forward_folds.py
+```
 
-## License
+Run a short PPO smoke test without opening the final test periods:
 
-MIT
+```bash
+python scripts/run_ppo_smoke.py \
+  --fold 0 \
+  --reward-mode baseline \
+  --cvar-lambda 0 \
+  --seed 42 \
+  --timesteps 4096
+```
 
----
+The larger experiment runners are also available under `scripts/`. They write
+their generated artifacts below `outputs/`, which is ignored by Git.
 
-*This is a research prototype for academic purposes. Not financial advice.*
+## Validation
+
+Run the fast test suite:
+
+```bash
+pytest
+```
+
+Integration tests require the locally generated market-data artifacts:
+
+```bash
+pytest -m integration
+```
+
+Static checks:
+
+```bash
+ruff check src scripts tests
+black --check src scripts tests
+python -m compileall -q src scripts tests
+```
+
+## Methodological safeguards
+
+- Observations at time `t` use only information available at or before `t`.
+- The allocation selected at `t` is applied only to the future return from
+  `t` to `t+1`.
+- Financial evaluation is chronological; time-series rows are never shuffled.
+- Preprocessing and training do not use future test observations.
+- Comparable strategies share the same portfolio accounting and cost model.
+- CVaR uses an explicit return/loss convention and is covered by synthetic
+  unit tests.
+
+## Disclaimer
+
+This repository is an academic research prototype. It does not provide
+investment advice or a production trading system.

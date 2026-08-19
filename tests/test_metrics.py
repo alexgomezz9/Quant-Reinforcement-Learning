@@ -20,9 +20,15 @@ from portfolio_rl.metrics.returns import (
     log_returns,
     max_drawdown,
     sharpe_ratio,
+    simple_returns,
     sortino_ratio,
 )
-from portfolio_rl.metrics.risk import cvar_historical, rolling_cvar, var_historical
+from portfolio_rl.metrics.risk import (
+    cvar_historical,
+    portfolio_cvar_historical,
+    rolling_cvar,
+    var_historical,
+)
 
 # ── Helpers ───────────────────────────────────────────────────────────
 
@@ -63,6 +69,13 @@ class TestLogReturns:
     def test_no_nan_in_output(self) -> None:
         prices = make_price_series([100.0, 102.0, 98.0, 105.0])
         assert log_returns(prices).isna().sum() == 0
+
+
+class TestSimpleReturns:
+    def test_known_value(self) -> None:
+        prices = make_price_series([100.0, 110.0, 99.0])
+        result = simple_returns(prices)
+        assert result.to_list() == pytest.approx([0.10, -0.10])
 
 
 # ── annualised_return ─────────────────────────────────────────────────
@@ -192,6 +205,18 @@ class TestSortinoRatio:
         returns = make_constant_returns(0.001)
         assert sortino_ratio(returns) == pytest.approx(0.0, abs=1e-10)
 
+    def test_known_downside_deviation(self) -> None:
+        returns = pd.Series([0.02, -0.01, 0.00, -0.03])
+        downside_deviation = np.sqrt(
+            (0.0**2 + (-0.01) ** 2 + 0.0**2 + (-0.03) ** 2) / 4
+        )
+        expected = returns.mean() / downside_deviation * np.sqrt(252)
+        assert sortino_ratio(returns) == pytest.approx(expected)
+
+    def test_single_loss_is_not_treated_as_zero_risk(self) -> None:
+        returns = pd.Series([0.02, -0.01, 0.02])
+        assert sortino_ratio(returns) > 0.0
+
     def test_sortino_gt_sharpe_for_positive_skew(self) -> None:
         """
         For returns with positive skew (losses smaller than gains),
@@ -211,13 +236,13 @@ class TestVaRHistorical:
     def test_known_quantile(self) -> None:
         """
         For returns = [-0.05, -0.04, ..., +0.04, +0.05] (100 values),
-        VaR at alpha=0.05 should be the 5th percentile = -0.041.
+        Positive-loss VaR at alpha=0.05 is minus the 5th return percentile.
         """
         returns = pd.Series(np.linspace(-0.05, 0.05, 100))
         var = var_historical(returns, alpha=0.05)
         # 5th percentile of linspace(-0.05, 0.05, 100) = -0.041 (approx)
-        assert var < 0  # VaR must be a loss (negative)
-        assert var == pytest.approx(np.quantile(returns, 0.05), rel=1e-6)
+        assert var > 0
+        assert var == pytest.approx(-np.quantile(returns, 0.05), rel=1e-6)
 
     def test_empty_raises(self) -> None:
         with pytest.raises(ValueError, match="empty"):
@@ -228,11 +253,10 @@ class TestVaRHistorical:
         with pytest.raises(ValueError, match="alpha"):
             var_historical(returns, alpha=1.5)
 
-    def test_var_is_negative_for_typical_returns(self) -> None:
-        """For mixed returns, VaR at 5% should be negative."""
+    def test_var_is_positive_for_typical_loss_tail(self) -> None:
         rng = np.random.default_rng(10)
         returns = pd.Series(rng.normal(0, 0.01, 1000))
-        assert var_historical(returns, alpha=0.05) < 0
+        assert var_historical(returns, alpha=0.05) > 0
 
 
 # ── cvar_historical ───────────────────────────────────────────────────
@@ -240,29 +264,59 @@ class TestVaRHistorical:
 
 class TestCVaRHistorical:
     def test_cvar_worse_than_or_equal_to_var(self) -> None:
-        """CVaR (tail mean) is always <= VaR (tail threshold)."""
+        """As positive losses, CVaR is always >= VaR."""
         rng = np.random.default_rng(20)
         returns = pd.Series(rng.normal(0, 0.01, 2000))
         var = var_historical(returns, alpha=0.05)
         cvar = cvar_historical(returns, alpha=0.05)
-        assert cvar <= var
+        assert cvar >= var
 
     def test_uniform_distribution(self) -> None:
         """
         For Uniform[-1, 1] and alpha=0.1:
         VaR = -0.8 (10th percentile of U[-1,1])
-        CVaR = mean of U[-1, -0.8] = (-1 + -0.8) / 2 = -0.9
+        CVaR loss = mean of losses [0.8, 1] = 0.9
         """
         rng = np.random.default_rng(30)
         returns = pd.Series(rng.uniform(-1, 1, 100_000))
         cvar = cvar_historical(returns, alpha=0.10)
         # With 100k samples tolerance of 1% is fine
-        assert cvar == pytest.approx(-0.9, rel=0.01)
+        assert cvar == pytest.approx(0.9, rel=0.01)
 
-    def test_cvar_is_negative(self) -> None:
+    def test_cvar_is_positive_for_loss_tail(self) -> None:
         rng = np.random.default_rng(40)
         returns = pd.Series(rng.normal(0, 0.01, 1000))
-        assert cvar_historical(returns, alpha=0.05) < 0
+        assert cvar_historical(returns, alpha=0.05) > 0
+
+    def test_manual_single_tail_loss(self) -> None:
+        returns = pd.Series([-0.20] + [0.01] * 19)
+        assert cvar_historical(returns, alpha=0.05) == pytest.approx(0.20)
+
+    def test_top_k_uses_exact_count_despite_ties(self) -> None:
+        # n=20, alpha=0.10 -> k=2. Only losses 0.20 and one 0.10 are averaged.
+        returns = pd.Series([-0.20, -0.10, -0.10] + [0.01] * 17)
+        assert cvar_historical(returns, alpha=0.10) == pytest.approx(0.15)
+
+    def test_primary_window_averages_three_worst_losses(self) -> None:
+        returns = pd.Series([-0.30, -0.20, -0.10] + [0.01] * 57)
+        assert cvar_historical(returns, alpha=0.05) == pytest.approx(0.20)
+
+    def test_cvar_increases_when_tail_losses_worsen(self) -> None:
+        base = pd.Series([-0.10] + [0.01] * 19)
+        worse = pd.Series([-0.25] + [0.01] * 19)
+        assert cvar_historical(worse, alpha=0.05) > cvar_historical(
+            base, alpha=0.05
+        )
+
+    def test_nan_raises(self) -> None:
+        returns = pd.Series([-0.20] + [0.01] * 18 + [np.nan])
+        with pytest.raises(ValueError, match="NaN"):
+            cvar_historical(returns, alpha=0.05)
+
+    def test_insufficient_sample_raises(self) -> None:
+        returns = pd.Series([-0.20] + [0.01] * 18)
+        with pytest.raises(ValueError, match="insufficient sample"):
+            cvar_historical(returns, alpha=0.05)
 
 
 # ── rolling_cvar ──────────────────────────────────────────────────────
@@ -287,9 +341,36 @@ class TestRollingCVaR:
         result = rolling_cvar(returns, window=60, alpha=0.05)
         assert result.iloc[59:].notna().all()
 
-    def test_rolling_values_are_negative(self) -> None:
-        """For typical daily returns, rolling CVaR should be negative."""
+    def test_rolling_values_are_positive(self) -> None:
+        """For a typical loss tail, rolling CVaR is a positive loss."""
         rng = np.random.default_rng(60)
         returns = pd.Series(rng.normal(0, 0.01, 300))
         result = rolling_cvar(returns, window=60, alpha=0.05).dropna()
-        assert (result < 0).all()
+        assert (result > 0).all()
+
+    def test_window_too_short_for_alpha_raises(self) -> None:
+        returns = pd.Series(np.random.default_rng(61).normal(0, 0.01, 100))
+        with pytest.raises(ValueError, match="window"):
+            rolling_cvar(returns, window=19, alpha=0.05)
+
+
+class TestPortfolioCVaR:
+    def test_uses_only_explicitly_supplied_history(self) -> None:
+        history_at_t = np.array([[-0.20, 0.00]] + [[0.01, 0.01]] * 19)
+        weights = np.array([0.5, 0.5])
+        at_t = portfolio_cvar_historical(history_at_t, weights, alpha=0.05)
+
+        # A future t+1 loss exists separately and cannot affect the result
+        # unless a caller incorrectly includes it in the historical matrix.
+        future_return = np.array([-0.90, -0.90])
+        assert at_t == pytest.approx(0.10)
+        history_including_future = np.vstack([history_at_t, future_return])
+        assert portfolio_cvar_historical(
+            history_including_future, weights, alpha=0.05
+        ) == pytest.approx(0.50)
+
+    def test_known_weighted_history(self) -> None:
+        history = np.array([[-0.20, 0.00]] + [[0.00, 0.02]] * 19)
+        assert portfolio_cvar_historical(
+            history, [0.25, 0.75], alpha=0.05
+        ) == pytest.approx(0.05)

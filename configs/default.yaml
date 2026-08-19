@@ -17,6 +17,8 @@ universe:
 
 # ── Data ────────────────────────────────────────────────────────────
 data:
+  # Request the longest available history. Because SHV starts later, the
+  # effective common sample begins approximately on 2007-01-11.
   start_date: "2005-01-01"
   end_date: "2025-12-31"
   price_field: "Adj Close"       # adjusted for splits & dividends
@@ -24,28 +26,27 @@ data:
   raw_dir: "data/raw"
   processed_dir: "data/processed"
 
-# ── Features (for RL state, built later) ────────────────────────────
+# ── Features (causal market state at close t) ──────────────────────
 features:
-  lookback_window: 60            # W — days of history in observation
-  log_returns: true
-  rolling_vol_window: 20         # days for rolling volatility
-  rolling_sharpe_window: 20      # days for rolling Sharpe proxy
+  lookback_window: 60            # complete historical returns required at t
+  cumulative_return_type: "log"
+  cumulative_return_windows: [20, 60]
+  realized_vol_window: 20        # daily sample std, not annualised
 
 # ── Risk ────────────────────────────────────────────────────────────
 risk:
-  cvar_alpha: [0.05, 0.01]      # CVaR confidence levels
-  cvar_window: 60               # K — rolling window for empirical CVaR
-  # NOTE: alpha=0.01 with K=60 uses only ~0.6 tail observations.
-  # For alpha=0.01, sensitivity analysis should use K>=120.
+  cvar_alpha: 0.05              # lower-tail probability (primary setting)
+  cvar_window: 60               # K — historical observations available at t
 
 # ── Transaction Costs ───────────────────────────────────────────────
 costs:
-  baseline_bps: 5               # basis points per unit of turnover
+  baseline_bps: 5               # 0.0005 per unit of one-way turnover
   sensitivity_bps: 10           # for sensitivity analysis
 
 # ── Benchmarks ──────────────────────────────────────────────────────
 benchmarks:
-  rebalance_frequency: "monthly" # BM = beginning of month
+  equal_weight_rebalance_frequency: "daily"
+  static_rebalance_frequency: "daily"
   static_weights:                # manual fixed allocation (example)
     SPY: 0.25
     EFA: 0.05
@@ -59,15 +60,63 @@ benchmarks:
 # ── Walk-Forward Validation ─────────────────────────────────────────
 walk_forward:
   train_years: 5
+  validation_years: 1
   test_years: 1
   slide_years: 1                # how far to advance each fold
 
-# ── RL (placeholder — configured when we reach PR5+) ───────────────
+# ── RL environment and frozen PPO experiments ─────────────────────
 rl:
-  reward: "net_return_minus_cvar"  # reward_t = r_t - lambda * CVaR_hat
-  cvar_lambda: 0.5                 # penalty weight (tunable)
-  algorithms: ["PPO", "SAC"]
-  seed: 42
+  # CVaR_t uses only the K returns known when target weights w_t are selected.
+  reward: "net_return_minus_cvar"  # r_net(t+1) - lambda * positive_loss_CVaR_t
+  cvar_lambda: 0.5                 # legacy provisional; not selected as final
+  action_logit_scale: 3.0          # [-1,1] action scaled before stable softmax
+  algorithms: ["PPO"]
+  seed: 20
+  ppo_smoke:
+    total_timesteps: 4096
+    learning_rate: 0.0003
+    n_steps: 256
+    batch_size: 64
+    n_epochs: 5
+    gamma: 0.99
+    gae_lambda: 0.95
+    clip_range: 0.2
+    ent_coef: 0.0
+    vf_coef: 0.5
+    max_grad_norm: 0.5
+    policy_net_arch: [64, 64]
+    device: "cpu"
+  ppo_final:
+    label: "FINAL_OOS_FROZEN"
+    total_timesteps: 40960
+    seeds: [20, 7, 2020]
+    variants:
+      - name: "ppo_baseline"
+        reward_mode: "baseline"
+        cvar_lambda: 0.0
+      - name: "ppo_cvar_0p079"
+        reward_mode: "risk_aware"
+        cvar_lambda: 0.079
+      - name: "ppo_cvar_0p16"
+        reward_mode: "risk_aware"
+        cvar_lambda: 0.16
+    learning_rate: 0.0003
+    n_steps: 256
+    batch_size: 64
+    n_epochs: 5
+    gamma: 0.99
+    gae_lambda: 0.95
+    clip_range: 0.2
+    ent_coef: 0.0
+    vf_coef: 0.5
+    max_grad_norm: 0.5
+    policy_net_arch: [64, 64]
+    device: "cpu"
+    observation_normalization: false
+    reward_normalization: false
+  reward_scale:
+    random_portfolios: 32
+    dirichlet_concentration: 2.0
 
 # ── MLflow ──────────────────────────────────────────────────────────
 mlflow:

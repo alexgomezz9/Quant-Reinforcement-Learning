@@ -10,13 +10,11 @@ build/
 .venv/
 venv/
 
-# ── Data (too large for git — downloaded via scripts) ───────────────
-data/raw/
-data/processed/
+# ── Local data (downloaded or generated) ───────────────────────────
+data/
 
 # ── Outputs (regenerable via scripts) ───────────────────────────────
-outputs/figures/
-outputs/reports/
+outputs/
 
 # ── MLflow tracking ─────────────────────────────────────────────────
 mlruns/
@@ -37,6 +35,6 @@ Thumbs.db
 *.log
 .env
 
-# University documents kept locally (may contain personal data)
-docs/*.pdf
-docs/*.docx
+# Private academic material - local only
+docs/
+memoria/
